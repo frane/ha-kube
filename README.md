@@ -20,7 +20,7 @@ Built on the [`kubegate`](https://github.com/frane/kubegate) protocol library.
 
 ## Status
 - ✅ Local BLE control & status — verified on real hardware.
-- 🚧 Cloud (remote) control — crypto/discovery ready; the RTDB relay path is being finalised.
+- ✅ Cloud (remote) fallback — BLE-preferred, cloud relay when out of range; verified on real hardware.
 
 ## Install (HACS)
 1. HACS → Integrations → Custom repositories → add this repo (category: Integration).
