@@ -116,6 +116,8 @@ class KubeConnectionSensor(KubeEntity, SensorEntity):
             attrs["last_used"] = c.last_transport
         if c.last_auth_ok is not None:
             attrs["ble_auth_ok"] = c.last_auth_ok
+        if c.ble_paused:
+            attrs["ble_paused"] = True
         frames = [k for k in data if k != "cpar"]
         if data.get("cpar"):
             frames.append("cpar:" + ",".join(sorted(data["cpar"])))

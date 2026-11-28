@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from datetime import timedelta
 
 from homeassistant.components import bluetooth
@@ -17,7 +18,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from kubegate.ble import KubeBleDevice
+from kubegate.ble import KubeAuthError, KubeBleDevice, KubeProtocolError
 from kubegate.cloud import KubeCloud, KubeGate
 
 from .const import (
@@ -27,6 +28,9 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+BLE_MAX_FAILURES = 3      # consecutive rejected/invalid handshakes before pausing
+BLE_PAUSE_SECONDS = 1800  # do not keep knocking on a gate that refuses us
 
 
 def scan_interval_seconds(entry: ConfigEntry) -> int:
@@ -50,6 +54,8 @@ class KubeCoordinator(DataUpdateCoordinator[dict]):
         self._ble_lock = asyncio.Lock()
         self.last_transport: str | None = None
         self.last_auth_ok: bool | None = None
+        self._ble_failures = 0
+        self._ble_paused_until = 0.0
         d = entry.data
         self._cloud_ok = bool(d.get(CONF_REFRESH_TOKEN) and d.get(CONF_ESP_AUTH_ID)
                               and d.get(CONF_GATE_PEM) and d.get(CONF_KEY_P) and d.get(CONF_EMAIL))
@@ -62,19 +68,37 @@ class KubeCoordinator(DataUpdateCoordinator[dict]):
         return bluetooth.async_ble_device_from_address(
             self.hass, self.mac.upper(), connectable=True)
 
+    @property
+    def ble_paused(self) -> bool:
+        return time.monotonic() < self._ble_paused_until
+
     async def _ble_session(self, do_action: str | None) -> dict:
         """Fresh connect -> optional action -> read status -> disconnect."""
         async with self._ble_lock:
             dev_ble = self._ble_device()
             if dev_ble is None:
                 raise UpdateFailed(f"KUBE gate {self.mac} not in BLE range")
+            if self.ble_paused:
+                raise UpdateFailed("KUBE BLE paused after repeated handshake failures")
             dev = KubeBleDevice(dev_ble, self._passkey)
             try:
                 await dev.connect()
+            except (KubeAuthError, KubeProtocolError) as err:
+                self.last_auth_ok = dev.auth_ok
+                await dev.disconnect()
+                self._ble_failures += 1
+                if self._ble_failures >= BLE_MAX_FAILURES:
+                    self._ble_paused_until = time.monotonic() + BLE_PAUSE_SECONDS
+                    _LOGGER.warning(
+                        "KUBE gate %s: Bluetooth handshake failed %d times (%s); pausing "
+                        "Bluetooth for %d minutes. Reload the integration to retry sooner.",
+                        self.mac, self._ble_failures, err, BLE_PAUSE_SECONDS // 60)
+                raise
             except Exception:
                 self.last_auth_ok = dev.auth_ok
                 await dev.disconnect()
                 raise
+            self._ble_failures = 0
             try:
                 if do_action is not None:
                     await dev.action(do_action)
@@ -104,8 +128,8 @@ class KubeCoordinator(DataUpdateCoordinator[dict]):
 
     # ---- coordinator ----
     async def _async_update_data(self) -> dict:
-        if self._ble_device() is None:
-            # Out of BLE range: stay available for cloud control, keep last status.
+        if self._ble_device() is None or self.ble_paused:
+            # Out of BLE range (or paused): stay available for cloud control, keep last status.
             if self._cloud_ok:
                 return self.data or {}
             raise UpdateFailed(f"KUBE gate {self.mac} not in BLE range")
@@ -121,7 +145,7 @@ class KubeCoordinator(DataUpdateCoordinator[dict]):
 
     async def async_action(self, action: str) -> None:
         # Prefer BLE (local, and it returns fresh status); fall back to cloud.
-        if self._ble_device() is not None:
+        if self._ble_device() is not None and not self.ble_paused:
             try:
                 status = await self._ble_session(action)
                 self.last_transport = "bluetooth"
