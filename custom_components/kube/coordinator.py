@@ -82,19 +82,36 @@ class KubeCoordinator(DataUpdateCoordinator[dict]):
 
     async def async_action(self, action: str) -> None:
         # Prefer BLE (fast, local); fall back to cloud when out of range.
+        sent = False
         if self._ble_in_range() is not None:
             try:
                 dev = await self._ensure_connected()
                 await dev.action(action)
-                await self.async_request_refresh()
-                return
+                sent = True
             except Exception as err:  # noqa: BLE001
                 _LOGGER.warning("KUBE BLE action failed (%s); trying cloud", err)
                 self._device = None
-        if self._cloud_ok:
-            await self._cloud_send(action)
+        if not sent:
+            if self._cloud_ok:
+                await self._cloud_send(action)
+                sent = True
+            else:
+                raise HomeAssistantError(
+                    "KUBE gate not reachable (out of BLE range, no cloud configured)")
+        # Reflect the command immediately (cover/sensor + logbook), even when only
+        # the cloud is reachable; a live BLE poll overwrites it when in range.
+        self._apply_optimistic(action)
+        if self._device is not None and self._device.is_connected:
+            await self.async_request_refresh()
+
+    def _apply_optimistic(self, action: str) -> None:
+        if action not in ("open", "close"):
             return
-        raise HomeAssistantError("KUBE gate not reachable (out of BLE range, no cloud configured)")
+        data = dict(self.data or {})
+        cgrp = dict(data.get("cgrp") or {})
+        cgrp["r6"] = 0 if action == "close" else 8   # 0 = closed, non-zero = open
+        data["cgrp"] = cgrp
+        self.async_set_updated_data(data)
 
     async def async_shutdown(self) -> None:
         await super().async_shutdown()
