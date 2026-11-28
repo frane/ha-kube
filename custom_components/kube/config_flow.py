@@ -25,6 +25,8 @@ from .const import (
     CONF_SERIAL, CONF_VENDOR, DOMAIN,
 )
 
+HELPER_URL = "https://github.com/frane/ha-kube/blob/main/login_helper.html"
+
 _VENDOR_OPTIONS = [SelectOptionDict(value=k, label=v.name) for k, v in VENDORS.items()]
 
 
@@ -121,42 +123,69 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
         })
         return self.async_show_form(step_id="manual", data_schema=schema)
 
-    # ---- account login ----
+    # ---- account login: choose method, then the matching fields ----
     async def async_step_account(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_show_menu(
+            step_id="account",
+            menu_options=["account_password", "account_token"],
+        )
+
+    async def async_step_account_password(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            session = async_get_clientsession(self.hass)
-            cloud = KubeCloud(self._vendor, session)
-            email = user_input.get(CONF_EMAIL, "").strip()
-            try:
-                if user_input.get(CONF_REFRESH_TOKEN):
-                    await cloud.auth.from_refresh_token(user_input[CONF_REFRESH_TOKEN].strip())
-                else:
-                    await cloud.auth.sign_in_password(email, user_input["password"])
-                if cloud.auth.creds:
-                    self._refresh_token = cloud.auth.creds.refresh_token
-                self._gates = await cloud.discover(email) if email else []
-            except AuthError:
-                errors["base"] = "auth"
-            except Exception:  # noqa: BLE001
-                errors["base"] = "unknown"
-            else:
-                if not self._gates:
-                    errors["base"] = "no_gates"
-                elif self._discovered_mac:
-                    match = next((g for g in self._gates
-                                  if _hex(g.mac) and _hex(self._discovered_mac).endswith(_hex(g.mac))), None)
-                    return await self._create_from_gate(match or self._gates[0])
-                elif len(self._gates) == 1:
-                    return await self._create_from_gate(self._gates[0])
-                else:
-                    return await self.async_step_pick_gate()
+            res = await self._auth_and_discover(
+                user_input[CONF_EMAIL].strip(), user_input["password"], "", errors)
+            if res is not None:
+                return res
         schema = vol.Schema({
-            vol.Optional(CONF_EMAIL, default=""): str,
-            vol.Optional("password", default=""): str,
-            vol.Optional(CONF_REFRESH_TOKEN, default=""): str,
+            vol.Required(CONF_EMAIL): str,
+            vol.Required("password"): str,
         })
-        return self.async_show_form(step_id="account", data_schema=schema, errors=errors)
+        return self.async_show_form(step_id="account_password", data_schema=schema, errors=errors)
+
+    async def async_step_account_token(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            res = await self._auth_and_discover(
+                user_input[CONF_EMAIL].strip(), "", user_input[CONF_REFRESH_TOKEN].strip(), errors)
+            if res is not None:
+                return res
+        schema = vol.Schema({
+            vol.Required(CONF_EMAIL): str,
+            vol.Required(CONF_REFRESH_TOKEN): str,
+        })
+        return self.async_show_form(
+            step_id="account_token", data_schema=schema, errors=errors,
+            description_placeholders={"helper": HELPER_URL})
+
+    async def _auth_and_discover(self, email: str, password: str, token: str, errors: dict):
+        """Authenticate and discover gates. Returns a flow result, or None on error."""
+        session = async_get_clientsession(self.hass)
+        cloud = KubeCloud(self._vendor, session)
+        try:
+            if token:
+                await cloud.auth.from_refresh_token(token)
+            else:
+                await cloud.auth.sign_in_password(email, password)
+            if cloud.auth.creds:
+                self._refresh_token = cloud.auth.creds.refresh_token
+            self._gates = await cloud.discover(email) if email else []
+        except AuthError:
+            errors["base"] = "auth"
+            return None
+        except Exception:  # noqa: BLE001
+            errors["base"] = "unknown"
+            return None
+        if not self._gates:
+            errors["base"] = "no_gates"
+            return None
+        if self._discovered_mac:
+            match = next((g for g in self._gates
+                          if _hex(g.mac) and _hex(self._discovered_mac).endswith(_hex(g.mac))), None)
+            return await self._create_from_gate(match or self._gates[0])
+        if len(self._gates) == 1:
+            return await self._create_from_gate(self._gates[0])
+        return await self.async_step_pick_gate()
 
     async def async_step_pick_gate(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:

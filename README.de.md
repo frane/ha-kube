@@ -53,7 +53,7 @@ Ohne HACS: den Ordner `custom_components/kube` in den Ordner `custom_components`
 **Marke** wählen und mit demselben Account anmelden, den du in der App nutzt:
 
 - **E-Mail / Passwort** — direkt eingeben.
-- **Google / Apple** — einen einmaligen **Refresh-Token** aus dem Web-Login-Helfer einfügen (siehe [kubegate](https://github.com/frane/kubegate)-README). Danach läuft es headless weiter.
+- **Google / Apple** — hier gibt es kein Passwort. Hol dir mit dem mitgelieferten **Login-Helfer** einen einmaligen **Refresh-Token**: [`login_helper.html`](login_helper.html) herunterladen, im Ordner `python3 -m http.server 8765` starten, `http://localhost:8765/login_helper.html` öffnen, anmelden und die angezeigte **E-Mail** + **Refresh-Token** in Home Assistant eintragen. Danach läuft es headless weiter.
 
 Deine Tore samt passkeys und Schlüsseln werden automatisch importiert. Bei mehreren Toren wählst du aus, welches hinzugefügt wird.
 

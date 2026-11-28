@@ -53,7 +53,7 @@ Bez HACS: skopiuj folder `custom_components/kube` do folderu `custom_components`
 Wybierz **markę** i zaloguj się tym samym kontem, którego używasz w aplikacji:
 
 - **E-mail / hasło** — wpisywane bezpośrednio.
-- **Google / Apple** — wklej jednorazowy **refresh token** z pomocnika logowania w przeglądarce (zobacz README [kubegate](https://github.com/frane/kubegate)). Potem działa bez interakcji.
+- **Google / Apple** — tutaj nie ma hasła. Użyj dołączonego **pomocnika logowania**, aby uzyskać jednorazowy **refresh token**: pobierz [`login_helper.html`](login_helper.html), w jego folderze uruchom `python3 -m http.server 8765`, otwórz `http://localhost:8765/login_helper.html`, zaloguj się i wklej pokazane **Email** + **Refresh token** w Home Assistant. Potem działa bez interakcji.
 
 Twoje bramy wraz z passkey i kluczami są importowane automatycznie. Przy wielu bramach wybierasz, którą dodać.
 

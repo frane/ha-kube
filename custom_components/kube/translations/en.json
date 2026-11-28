@@ -11,11 +11,26 @@
       },
       "account": {
         "title": "Sign in",
-        "description": "Email/password signs in directly. For Google/Apple accounts, paste a refresh token obtained from the one-time web login helper.",
+        "description": "How do you sign in to your gate app?",
+        "menu_options": {
+          "account_password": "Email & password",
+          "account_token": "Google or Apple"
+        }
+      },
+      "account_password": {
+        "title": "Email & password",
+        "description": "Sign in with the same email and password you use in the app.",
         "data": {
           "email": "Email",
-          "password": "Password",
-          "refresh_token": "Refresh token (Google/Apple)"
+          "password": "Password"
+        }
+      },
+      "account_token": {
+        "title": "Google / Apple sign-in",
+        "description": "Google and Apple accounts don't have a password here — use the login helper to get a one-time refresh token:\n\n1. Download login_helper.html from the repo: {helper}\n2. In its folder run:  python3 -m http.server 8765\n3. Open  http://localhost:8765/login_helper.html , pick your brand and sign in with Google/Apple.\n4. Copy the Email and Refresh token shown there into the fields below.",
+        "data": {
+          "email": "Email",
+          "refresh_token": "Refresh token"
         }
       },
       "pick_gate": {
@@ -33,7 +48,7 @@
       }
     },
     "error": {
-      "auth": "Authentication failed — check your credentials.",
+      "auth": "Authentication failed — check your credentials or refresh token.",
       "no_gates": "No gates found on this account.",
       "unknown": "Unexpected error."
     },

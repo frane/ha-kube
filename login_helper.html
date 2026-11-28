@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KUBE Gate — login helper</title>
+<style>
+  :root{
+    --bg:#0f1419; --card:#1a222c; --fg:#e8edf2; --muted:#9aa7b4;
+    --accent:#2bb3a3; --accent2:#1f8f82; --line:#2a3642; --field:#111820;
+  }
+  @media (prefers-color-scheme: light){
+    :root{--bg:#f3f5f7;--card:#fff;--fg:#1a222c;--muted:#5a6773;--line:#e2e7ec;--field:#f7f9fb;}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+       display:flex;justify-content:center;padding:24px 16px}
+  .card{width:100%;max-width:560px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 18px}
+  ol{color:var(--muted);padding-left:20px;margin:0 0 18px}
+  label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+  select,input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);
+       background:var(--field);color:var(--fg);font-size:15px}
+  .row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  button{flex:1;min-width:150px;padding:12px 14px;border:0;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer}
+  .g{background:#fff;color:#1a222c;border:1px solid #dadce0}
+  .a{background:#000;color:#fff}
+  .pw{background:var(--accent);color:#06211e}
+  button:hover{filter:brightness(1.05)}
+  hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+  .out{display:none;margin-top:18px}
+  .out.show{display:block}
+  .field{position:relative;margin-top:10px}
+  .field input{padding-right:84px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  .copy{position:absolute;right:6px;top:6px;bottom:6px;min-width:0;flex:0;padding:0 12px;background:var(--accent2);color:#fff;border-radius:8px}
+  .err{color:#ff6b6b;margin-top:14px;min-height:20px}
+  .ok{color:var(--accent);font-weight:600}
+  .note{font-size:12px;color:var(--muted);margin-top:16px}
+  code{background:var(--field);padding:1px 6px;border-radius:5px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>KUBE Gate — login helper</h1>
+  <p class="sub">Signs you in to your gate account and shows the <b>refresh token</b> for the Home&nbsp;Assistant integration. Use this only if you sign in with <b>Google</b> or <b>Apple</b> (email/password users can type their password directly in HA).</p>
+  <ol>
+    <li>Open this page at <code>http://localhost…</code> (not <code>file://</code>) — see the note below.</li>
+    <li>Pick your brand, then sign in the same way you do in the app.</li>
+    <li>Copy <b>Email</b> and <b>Refresh token</b> into Home Assistant.</li>
+  </ol>
+
+  <label for="brand">Brand</label>
+  <select id="brand">
+    <option value="avo">AVO</option>
+    <option value="easy">Easy</option>
+    <option value="key">Key Automation</option>
+    <option value="levada">Levada</option>
+  </select>
+
+  <div class="row">
+    <button class="g" onclick="signInProvider('google')">Sign in with Google</button>
+    <button class="a" onclick="signInProvider('apple')">Sign in with Apple</button>
+  </div>
+
+  <hr>
+  <label for="email">Email (only for email/password accounts)</label>
+  <input id="email" type="email" autocomplete="username" placeholder="you@example.com">
+  <label for="pw">Password</label>
+  <input id="pw" type="password" autocomplete="current-password" placeholder="••••••••">
+  <div class="row"><button class="pw" onclick="signInPassword()">Sign in with email / password</button></div>
+
+  <div class="err" id="err"></div>
+
+  <div class="out" id="out">
+    <hr>
+    <p class="ok">✓ Signed in — paste these into Home Assistant:</p>
+    <label>Email</label>
+    <div class="field"><input id="o_email" readonly><button class="copy" onclick="copyField('o_email')">Copy</button></div>
+    <label>Refresh token</label>
+    <div class="field"><input id="o_token" readonly><button class="copy" onclick="copyField('o_token')">Copy</button></div>
+  </div>
+
+  <p class="note">
+    <b>Run on localhost:</b> download this file, then in its folder run
+    <code>python3 -m http.server 8765</code> and open
+    <code>http://localhost:8765/login_helper.html</code>.
+    (Firebase only allows Google/Apple sign-in from <code>localhost</code>, not from a file path.)<br><br>
+    <b>Privacy:</b> this page talks only to Google/Firebase, signs in to <i>your own</i> account, and shows <i>your</i> token in this browser. Nothing is uploaded anywhere.
+  </p>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script>
+const CONFIGS = {
+  avo:    {apiKey:"AIzaSyBxL23ZBOyPEQjm57R0jd9k497PKy0v7QA", authDomain:"kube-avo-8af76.firebaseapp.com", projectId:"kube-avo-8af76"},
+  easy:   {apiKey:"AIzaSyCuTwB438roZ0pR94i3qKbZZqDOqhwxszg", authDomain:"kube-easy.firebaseapp.com",     projectId:"kube-easy"},
+  key:    {apiKey:"AIzaSyCVTeI0HLRmCoo99vWRzNng4UDwsE_z11g", authDomain:"kube-key.firebaseapp.com",      projectId:"kube-key"},
+  levada: {apiKey:"AIzaSyDu1Ww1d_5qAlCoEKXRGI9iuz8CsEyhewQ", authDomain:"kube-levada.firebaseapp.com",   projectId:"kube-levada"},
+};
+function show(el){document.getElementById(el)}
+function setErr(m){document.getElementById('err').textContent = m || "";}
+async function authFor(){
+  const cfg = CONFIGS[document.getElementById('brand').value];
+  if (firebase.apps.length) { await firebase.app().delete(); }
+  firebase.initializeApp(cfg);
+  return firebase.auth();
+}
+function present(user){
+  document.getElementById('o_email').value = user.email || "";
+  document.getElementById('o_token').value = user.refreshToken || "";
+  document.getElementById('out').classList.add('show');
+  setErr("");
+}
+async function signInProvider(which){
+  setErr("Opening sign-in…");
+  try{
+    const auth = await authFor();
+    const provider = which === 'google'
+      ? new firebase.auth.GoogleAuthProvider()
+      : new firebase.auth.OAuthProvider('apple.com');
+    const res = await auth.signInWithPopup(provider);
+    present(res.user);
+  }catch(e){ setErr(errMsg(e)); }
+}
+async function signInPassword(){
+  const email = document.getElementById('email').value.trim();
+  const pw = document.getElementById('pw').value;
+  if(!email || !pw){ setErr("Enter email and password."); return; }
+  setErr("Signing in…");
+  try{
+    const auth = await authFor();
+    const res = await auth.signInWithEmailAndPassword(email, pw);
+    present(res.user);
+  }catch(e){ setErr(errMsg(e)); }
+}
+function errMsg(e){
+  const c = (e && e.code) || "";
+  if(c.includes('unauthorized-domain')) return "Open this page at http://localhost… (not file://). See the note below.";
+  if(c.includes('popup-blocked')) return "Your browser blocked the popup — allow popups and retry.";
+  if(c.includes('wrong-password')||c.includes('invalid-credential')) return "Wrong email or password.";
+  return (e && e.message) || "Sign-in failed.";
+}
+async function copyField(id){
+  const el = document.getElementById(id);
+  el.select();
+  try{ await navigator.clipboard.writeText(el.value); }catch(_){ document.execCommand('copy'); }
+}
+</script>
+</body>
+</html>

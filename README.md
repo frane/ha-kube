@@ -53,7 +53,7 @@ Without HACS: copy the folder `custom_components/kube` into the `custom_componen
 Choose your **brand**, then sign in with the same account you use in the app:
 
 - **Email / password** — entered directly.
-- **Google / Apple** — paste a one-time **refresh token** from the web-login helper (see the [kubegate](https://github.com/frane/kubegate) README). After that it runs headlessly.
+- **Google / Apple** — these accounts have no password here. Use the included **login helper** to get a one-time **refresh token**: download [`login_helper.html`](login_helper.html), run `python3 -m http.server 8765` in its folder, open `http://localhost:8765/login_helper.html`, sign in, and paste the shown **Email** + **Refresh token** into Home Assistant. After that it runs headlessly.
 
 Your gates, their passkeys and keys are imported automatically. If you have more than one gate, you pick which to add.
 

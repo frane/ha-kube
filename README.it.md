@@ -53,7 +53,7 @@ Senza HACS: copia la cartella `custom_components/kube` nella cartella `custom_co
 Scegli il **marchio** e accedi con lo stesso account che usi nell'app:
 
 - **E-mail / password** — inserite direttamente.
-- **Google / Apple** — incolla un **refresh token** monouso ottenuto dall'helper di login web (vedi il README di [kubegate](https://github.com/frane/kubegate)). Dopodiché funziona senza interazione.
+- **Google / Apple** — qui non c'è una password. Usa l'**helper di login** incluso per ottenere un **refresh token** monouso: scarica [`login_helper.html`](login_helper.html), nella sua cartella esegui `python3 -m http.server 8765`, apri `http://localhost:8765/login_helper.html`, accedi e incolla l'**Email** + il **Refresh token** mostrati in Home Assistant. Dopodiché funziona senza interazione.
 
 I tuoi cancelli, con passkey e chiavi, vengono importati automaticamente. Se hai più cancelli, scegli quale aggiungere.
 
