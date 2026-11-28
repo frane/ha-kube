@@ -38,7 +38,12 @@ class KubeCoordinator(DataUpdateCoordinator[dict]):
 
     # ---- BLE ----
     def _ble_in_range(self):
-        return bluetooth.async_ble_device_from_address(self.hass, self.mac, connectable=True)
+        if not self.mac:
+            return None
+        # HA's bluetooth cache is keyed by UPPERCASE address; format_mac stores
+        # it lowercase, so a lowercase lookup never matches -> always "cloud".
+        return bluetooth.async_ble_device_from_address(
+            self.hass, self.mac.upper(), connectable=True)
 
     async def _ensure_connected(self) -> KubeBleDevice:
         if self._device is not None and self._device.is_connected:

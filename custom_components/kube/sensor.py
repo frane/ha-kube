@@ -74,7 +74,7 @@ class KubeSignalSensor(KubeEntity, SensorEntity):
         if not self.coordinator.mac:
             return None
         info = bluetooth.async_last_service_info(
-            self.coordinator.hass, self.coordinator.mac, connectable=True)
+            self.coordinator.hass, self.coordinator.mac.upper(), connectable=True)
         return info.rssi if info else None
 
 
@@ -95,7 +95,7 @@ class KubeConnectionSensor(KubeEntity, SensorEntity):
     def native_value(self) -> str:
         c = self.coordinator
         if c.mac and bluetooth.async_ble_device_from_address(
-                c.hass, c.mac, connectable=True) is not None:
+                c.hass, c.mac.upper(), connectable=True) is not None:
             return "bluetooth"
         if getattr(c, "_cloud_ok", False):
             return "cloud"
