@@ -211,6 +211,7 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
             title=gate.name,
             data={
                 CONF_VENDOR: gate.vendor_key, CONF_MAC: mac, CONF_SERIAL: gate.serial,
+                CONF_PASSKEY: gate.passkey,
                 CONF_INSTALLATION_ID: gate.installation_id,
                 CONF_KEY_P: gate.key_p, CONF_KEY_Q: gate.key_q,
                 CONF_GATE_PEM: gate.gate_pem, CONF_ESP_AUTH_ID: gate.esp_auth_id,

@@ -28,8 +28,8 @@ class KubeCoordinator(DataUpdateCoordinator[dict]):
         super().__init__(hass, _LOGGER, name=f"{DOMAIN} {entry.title}",
                          update_interval=timedelta(seconds=DEFAULT_SCAN_INTERVAL))
         self.entry = entry
-        self.mac: str = entry.data[CONF_MAC]
-        self._passkey: str = entry.data[CONF_PASSKEY]
+        self.mac: str = entry.data.get(CONF_MAC, "")
+        self._passkey: str = entry.data.get(CONF_PASSKEY, "")
         self._device: KubeBleDevice | None = None
         d = entry.data
         self._cloud_ok = bool(d.get(CONF_REFRESH_TOKEN) and d.get(CONF_ESP_AUTH_ID)
@@ -98,6 +98,6 @@ class KubeCoordinator(DataUpdateCoordinator[dict]):
 
     async def async_shutdown(self) -> None:
         await super().async_shutdown()
-        if self._device is not None:
+        if getattr(self, "_device", None) is not None:
             await self._device.disconnect()
             self._device = None
