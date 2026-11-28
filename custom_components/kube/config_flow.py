@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 import voluptuous as vol
+from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
@@ -39,6 +40,20 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
         self._vendor = DEFAULT_VENDOR
         self._gates: list[KubeGate] = []
         self._refresh_token = ""
+        self._discovered_mac = ""
+        self._discovered_name = ""
+
+    # ---- bluetooth auto-discovery ----
+    async def async_step_bluetooth(
+        self, discovery_info: BluetoothServiceInfoBleak
+    ) -> ConfigFlowResult:
+        mac = discovery_info.address.upper().replace("-", ":")
+        await self.async_set_unique_id(mac)
+        self._abort_if_unique_id_configured()
+        self._discovered_mac = mac
+        self._discovered_name = discovery_info.name or "KUBE gate"
+        self.context["title_placeholders"] = {"name": self._discovered_name}
+        return await self.async_step_user()
 
     # ---- entry point: pick vendor + method ----
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -74,7 +89,7 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
                 },
             )
         schema = vol.Schema({
-            vol.Required(CONF_MAC): str,
+            vol.Required(CONF_MAC, default=self._discovered_mac or vol.UNDEFINED): str,
             vol.Required(CONF_PASSKEY): str,
             vol.Optional(CONF_NAME): str,
         })
@@ -105,6 +120,12 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
             else:
                 if not self._gates:
                     errors["base"] = "no_gates"
+                elif self._discovered_mac:
+                    match = next((g for g in self._gates
+                                  if (g.mac or "").upper().replace("-", ":") == self._discovered_mac), None)
+                    if match:
+                        return await self._create_from_gate(match)
+                    return await self.async_step_pick_gate()
                 elif len(self._gates) == 1:
                     return await self._create_from_gate(self._gates[0])
                 else:

@@ -1,6 +1,11 @@
 {
   "domain": "kube",
   "name": "KUBE Gate (AVO, Easy, Key Automation, Levada)",
+  "bluetooth": [
+    {
+      "local_name": "KUBE*"
+    }
+  ],
   "codeowners": [
     "@frane"
   ],
@@ -18,5 +23,5 @@
   "requirements": [
     "kubegate==0.1.2"
   ],
-  "version": "0.2.1"
+  "version": "0.3.0"
 }
