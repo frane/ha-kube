@@ -23,14 +23,10 @@ async def async_setup_entry(
 
 class KubeGateCover(KubeEntity, CoverEntity):
     _attr_name = None
-    # HomeKit has no "gate" type: both `gate` and `garage` bridge to a single
-    # Garage Door Opener accessory. `gate` is the correct class for HA's own UI
-    # (gate icon/wording) and gives the identical HomeKit/Siri result.
+    # HomeKit has no "gate" type: `gate` and `garage` both bridge to a Garage
+    # Door Opener, so Siri is unchanged, but `gate` is the correct class for HA.
     _attr_device_class = CoverDeviceClass.GATE
     _attr_supported_features = CoverEntityFeature.OPEN | CoverEntityFeature.CLOSE
-    # Live position is only available over Bluetooth; when the gate is driven via
-    # the cloud (out of BLE range) the state is assumed from the last command.
-    _attr_assumed_state = True
 
     def __init__(self, coordinator) -> None:
         super().__init__(coordinator)
@@ -39,8 +35,6 @@ class KubeGateCover(KubeEntity, CoverEntity):
     @property
     def is_closed(self) -> bool | None:
         # cgrp.r6 (0 = closed, else open); cinf.cstate is static on this firmware.
-        # The coordinator sets this optimistically after a command and overwrites
-        # it with the real value whenever Bluetooth is in range.
         return states.gate_is_closed(self.coordinator.data or {})
 
     async def async_open_cover(self, **kwargs) -> None:
