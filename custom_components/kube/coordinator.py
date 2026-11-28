@@ -49,6 +49,7 @@ class KubeCoordinator(DataUpdateCoordinator[dict]):
         self._passkey: str = entry.data.get(CONF_PASSKEY, "")
         self._ble_lock = asyncio.Lock()
         self.last_transport: str | None = None
+        self.last_auth_ok: bool | None = None
         d = entry.data
         self._cloud_ok = bool(d.get(CONF_REFRESH_TOKEN) and d.get(CONF_ESP_AUTH_ID)
                               and d.get(CONF_GATE_PEM) and d.get(CONF_KEY_P) and d.get(CONF_EMAIL))
@@ -68,12 +69,19 @@ class KubeCoordinator(DataUpdateCoordinator[dict]):
             if dev_ble is None:
                 raise UpdateFailed(f"KUBE gate {self.mac} not in BLE range")
             dev = KubeBleDevice(dev_ble, self._passkey)
-            await dev.connect()
+            try:
+                await dev.connect()
+            except Exception:
+                self.last_auth_ok = dev.auth_ok
+                await dev.disconnect()
+                raise
             try:
                 if do_action is not None:
                     await dev.action(do_action)
                     await asyncio.sleep(0.8)  # let the gate update before reading
-                return await dev.refresh()
+                status = await dev.refresh()
+                self.last_auth_ok = dev.auth_ok
+                return status
             finally:
                 try:
                     await dev.disconnect()

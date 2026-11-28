@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import logging
 
+from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from kubegate.cloud import KubeCloud
+from kubegate.crypto import decode_passkey
 
 from .const import (
     CONF_EMAIL, CONF_INSTALLATION_ID, CONF_MAC, CONF_PASSKEY,
@@ -21,10 +23,23 @@ type KubeConfigEntry = ConfigEntry[KubeCoordinator]
 
 
 async def _backfill_passkey(hass: HomeAssistant, entry: KubeConfigEntry) -> None:
-    """Older account setups didn't store the gate passkey; fetch it once so BLE works."""
+    """Make sure the entry holds the real BLE passkey.
+
+    Account setups either stored no passkey (old versions) or the cloud's
+    encoded form ("114:117:..."), which the gate rejects. Decode it with the
+    module's BLE name, or re-read it from the account.
+    """
     d = entry.data
-    if d.get(CONF_PASSKEY):
+    pk = d.get(CONF_PASSKEY, "")
+    if pk and ":" not in pk:
         return
+    if pk and d.get(CONF_MAC):
+        info = bluetooth.async_last_service_info(hass, d[CONF_MAC].upper(), connectable=True)
+        fixed = decode_passkey(pk, (info.name if info else "") or "")
+        if ":" not in fixed:
+            hass.config_entries.async_update_entry(entry, data={**d, CONF_PASSKEY: fixed})
+            _LOGGER.info("Decoded cloud passkey for %s", entry.title)
+            return
     if not (d.get(CONF_REFRESH_TOKEN) and d.get(CONF_EMAIL) and d.get(CONF_VENDOR)):
         return
     try:
@@ -36,13 +51,13 @@ async def _backfill_passkey(hass: HomeAssistant, entry: KubeConfigEntry) -> None
         gate = next((g for g in gates if g.installation_id == iid), None)
         if gate is None and gates:
             gate = gates[0]
-        if gate and gate.passkey:
+        if gate and gate.passkey and ":" not in gate.passkey:
             hass.config_entries.async_update_entry(
                 entry, data={**d, CONF_PASSKEY: gate.passkey,
                              CONF_MAC: d.get(CONF_MAC) or gate.mac})
-            _LOGGER.debug("Backfilled passkey for %s", entry.title)
+            _LOGGER.info("Refreshed passkey for %s from the account", entry.title)
     except Exception:  # noqa: BLE001 — best effort; cloud still works without it
-        _LOGGER.debug("passkey backfill skipped for %s", entry.title, exc_info=True)
+        _LOGGER.debug("passkey refresh skipped for %s", entry.title, exc_info=True)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: KubeConfigEntry) -> bool:

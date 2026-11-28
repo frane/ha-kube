@@ -11,7 +11,7 @@ from homeassistant.const import EntityCategory, SIGNAL_STRENGTH_DECIBELS_MILLIWA
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from kubegate import states
+from kubegate import __version__ as KUBEGATE_VERSION, states
 
 from . import KubeConfigEntry
 from .entity import KubeEntity
@@ -109,8 +109,18 @@ class KubeConnectionSensor(KubeEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict:
-        lt = getattr(self.coordinator, "last_transport", None)
-        return {"last_used": lt} if lt else {}
+        c = self.coordinator
+        data = c.data or {}
+        attrs: dict = {"lib_version": KUBEGATE_VERSION}
+        if c.last_transport:
+            attrs["last_used"] = c.last_transport
+        if c.last_auth_ok is not None:
+            attrs["ble_auth_ok"] = c.last_auth_ok
+        frames = [k for k in data if k != "cpar"]
+        if data.get("cpar"):
+            frames.append("cpar:" + ",".join(sorted(data["cpar"])))
+        attrs["frames"] = frames
+        return attrs
 
 
 class KubeTotalCyclesSensor(KubeEntity, SensorEntity):
