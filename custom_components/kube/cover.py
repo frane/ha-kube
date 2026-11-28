@@ -9,7 +9,7 @@ from homeassistant.components.cover import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from pykube import states
+from kubegate import states
 
 from . import KubeConfigEntry
 from .entity import KubeEntity

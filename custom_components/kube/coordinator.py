@@ -9,7 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from pykube.ble import KubeBleDevice
+from kubegate.ble import KubeBleDevice
 
 from .const import CONF_MAC, CONF_PASSKEY, DEFAULT_SCAN_INTERVAL, DOMAIN
 

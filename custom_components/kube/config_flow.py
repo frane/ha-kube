@@ -13,8 +13,8 @@ from homeassistant.helpers.selector import (
     SelectOptionDict,
 )
 
-from pykube.cloud import AuthError, KubeCloud, KubeGate
-from pykube.vendors import VENDORS, DEFAULT_VENDOR
+from kubegate.cloud import AuthError, KubeCloud, KubeGate
+from kubegate.vendors import VENDORS, DEFAULT_VENDOR
 
 from .const import (
     CONF_EMAIL, CONF_INSTALLATION_ID, CONF_KEY_P, CONF_KEY_Q, CONF_MAC,

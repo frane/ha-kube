@@ -9,7 +9,7 @@ these, this works for you:
 Many owners don't realise their "AVO" or "Levada" gate runs on the KUBE
 platform underneath.
 
-Built on the [`pykube`](https://github.com/frane/pykube) protocol library.
+Built on the [`kubegate`](https://github.com/frane/kubegate) protocol library.
 
 ## Features
 - **Cover** entity: open / close, with live state (opening / closing / open / closed).
@@ -34,7 +34,7 @@ Built on the [`pykube`](https://github.com/frane/pykube) protocol library.
 
 ## Notes
 - A Bluetooth adapter/proxy in range of the gate is required for local control.
-- Gate-state codes can vary by central firmware; see `pykube/states.py`.
+- Gate-state codes can vary by central firmware; see `kubegate/states.py`.
 
 ## License
 Apache-2.0. Not affiliated with Key Automation or any brand listed above.
