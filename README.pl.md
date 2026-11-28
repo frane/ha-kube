@@ -77,6 +77,8 @@ Wpisz **adres MAC Bluetooth** bramy oraz jej **passkey** (16-cyfrowa liczba). To
 | Łączna liczba cykli | Czujnik (diagnostyka) | Licznik cykli centrali |
 | Cykle do przeglądu | Czujnik (diagnostyka) | Cykle pozostałe do przeglądu |
 
+Interwał odczytu można też zmienić w opcjach integracji (*Ustawienia → Urządzenia i usługi → KUBE Gate → Konfiguruj*).
+
 Na stronie urządzenia można pobrać plik diagnostyczny (*Pobierz diagnostykę*) z zamaskowanymi danymi dostępowymi.
 
 ## Jak to działa

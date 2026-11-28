@@ -77,6 +77,8 @@ Enter the gate's **Bluetooth MAC** and its **passkey** (a 16-digit number). This
 | Total cycles | Sensor (diagnostic) | Cycle counter of the control unit |
 | Cycles to maintenance | Sensor (diagnostic) | Cycles left until the service interval |
 
+The poll interval can also be changed in the integration's options (*Settings → Devices & Services → KUBE Gate → Configure*).
+
 A redacted diagnostics file can be downloaded from the device page (*Download diagnostics*).
 
 ## How it works

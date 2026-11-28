@@ -72,8 +72,13 @@ class KubeCoordinator(DataUpdateCoordinator[dict]):
     def ble_paused(self) -> bool:
         return time.monotonic() < self._ble_paused_until
 
-    async def _ble_session(self, do_action: str | None) -> dict:
-        """Fresh connect -> optional action -> read status -> disconnect."""
+    async def _ble_session(self, do_action: str | None) -> dict | None:
+        """Fresh connect -> optional action -> read status -> disconnect.
+
+        Raises only if the session could not be set up or the command itself
+        could not be written. Returns None when a command was delivered but the
+        status read after it failed.
+        """
         async with self._ble_lock:
             dev_ble = self._ble_device()
             if dev_ble is None:
@@ -100,12 +105,22 @@ class KubeCoordinator(DataUpdateCoordinator[dict]):
                 raise
             self._ble_failures = 0
             try:
-                if do_action is not None:
-                    await dev.action(do_action)
-                    await asyncio.sleep(0.8)  # let the gate update before reading
-                status = await dev.refresh()
                 self.last_auth_ok = dev.auth_ok
-                return status
+                if do_action is None:
+                    return await dev.refresh()
+                await dev.action(do_action)
+                # The command is delivered once the write has returned. A status
+                # read that fails afterwards (timeout, link dropped while the gate
+                # starts moving) must not look like a failed command, or the caller
+                # would send the same command again through the cloud.
+                try:
+                    await asyncio.sleep(0.8)  # let the gate update before reading
+                    return await dev.refresh()
+                except Exception as err:  # noqa: BLE001
+                    _LOGGER.debug(
+                        "KUBE %s sent via BLE; status read afterwards failed (%s), "
+                        "keeping previous status", do_action, err)
+                    return None
             finally:
                 try:
                     await dev.disconnect()
@@ -136,7 +151,7 @@ class KubeCoordinator(DataUpdateCoordinator[dict]):
         try:
             status = await self._ble_session(None)
             self.last_transport = "bluetooth"
-            return status
+            return status or {}
         except Exception as err:  # noqa: BLE001
             if self._cloud_ok:
                 _LOGGER.debug("KUBE BLE poll failed (%s); keeping last status", err)
@@ -149,7 +164,8 @@ class KubeCoordinator(DataUpdateCoordinator[dict]):
             try:
                 status = await self._ble_session(action)
                 self.last_transport = "bluetooth"
-                self.async_set_updated_data(status)
+                if status is not None:
+                    self.async_set_updated_data(status)
                 _LOGGER.debug("KUBE %s sent via BLE", action)
                 return
             except Exception as err:  # noqa: BLE001

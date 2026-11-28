@@ -77,6 +77,8 @@ Inserisci il **MAC Bluetooth** del cancello e la sua **passkey** (un numero di 1
 | Cicli totali | Sensore (diagnostica) | Contatore cicli della centrale |
 | Cicli alla manutenzione | Sensore (diagnostica) | Cicli rimanenti all'intervallo di manutenzione |
 
+L'intervallo di lettura si può cambiare anche nelle opzioni dell'integrazione (*Impostazioni → Dispositivi e servizi → KUBE Gate → Configura*).
+
 Dalla pagina del dispositivo si può scaricare un file di diagnostica (*Scarica diagnostica*) con le credenziali oscurate.
 
 ## Come funziona

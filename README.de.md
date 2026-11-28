@@ -77,6 +77,8 @@ Die **Bluetooth-MAC** des Tors und den **passkey** (eine 16-stellige Zahl) eintr
 | Gesamt-Zyklen | Sensor (Diagnose) | Zyklenzähler der Steuerung |
 | Zyklen bis Wartung | Sensor (Diagnose) | Verbleibende Zyklen bis zum Wartungsintervall |
 
+Das Abfrageintervall lässt sich auch in den Optionen der Integration ändern (*Einstellungen → Geräte & Dienste → KUBE Gate → Konfigurieren*).
+
 Auf der Geräteseite lässt sich eine Diagnosedatei herunterladen (*Diagnose herunterladen*), Zugangsdaten sind darin geschwärzt.
 
 ## Wie es funktioniert
