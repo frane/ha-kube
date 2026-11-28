@@ -83,3 +83,7 @@ Built on [kubegate](https://github.com/frane/kubegate). Not affiliated with Key 
 ## License
 
 [Apache-2.0](LICENSE).
+
+---
+
+*KUBE, AVO, Easy, Key Automation and Levada are trademarks of their respective owners. This project is an independent, unofficial integration and is not affiliated with, endorsed by, or supported by any of them.*

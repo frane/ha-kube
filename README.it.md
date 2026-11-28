@@ -83,3 +83,7 @@ Basato su [kubegate](https://github.com/frane/kubegate). Non affiliato a Key Aut
 ## Licenza
 
 [Apache-2.0](LICENSE).
+
+---
+
+*KUBE, AVO, Easy, Key Automation e Levada sono marchi dei rispettivi proprietari. Questo progetto è un'integrazione indipendente e non ufficiale, non affiliata né approvata o supportata da nessuno di essi.*
