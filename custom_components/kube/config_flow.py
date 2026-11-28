@@ -14,6 +14,9 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
     SelectSelectorMode,
     SelectOptionDict,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
 )
 
 from kubegate.cloud import AuthError, KubeCloud, KubeGate
@@ -28,6 +31,9 @@ from .const import (
 GUIDE_URL = "https://github.com/frane/ha-kube/blob/main/docs/sign-in-google-apple.md"
 
 _VENDOR_OPTIONS = [SelectOptionDict(value=k, label=v.name) for k, v in VENDORS.items()]
+
+# Masked input for credential-like fields (passkey, password, refresh token).
+_SECRET = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 
 def _norm_passkey(raw: str) -> str:
@@ -118,7 +124,7 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
             )
         schema = vol.Schema({
             vol.Required(CONF_MAC, default=self._discovered_mac or vol.UNDEFINED): str,
-            vol.Required(CONF_PASSKEY): str,
+            vol.Required(CONF_PASSKEY): _SECRET,
             vol.Optional(CONF_NAME): str,
         })
         return self.async_show_form(step_id="manual", data_schema=schema)
@@ -139,7 +145,7 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
                 return res
         schema = vol.Schema({
             vol.Required(CONF_EMAIL): str,
-            vol.Required("password"): str,
+            vol.Required("password"): _SECRET,
         })
         return self.async_show_form(step_id="account_password", data_schema=schema, errors=errors)
 
@@ -152,7 +158,7 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
                 return res
         schema = vol.Schema({
             vol.Required(CONF_EMAIL): str,
-            vol.Required(CONF_REFRESH_TOKEN): str,
+            vol.Required(CONF_REFRESH_TOKEN): _SECRET,
         })
         return self.async_show_form(
             step_id="account_token", data_schema=schema, errors=errors,
