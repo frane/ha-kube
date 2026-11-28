@@ -1,0 +1,53 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "KUBE Gate",
+        "description": "Your gate app may be branded AVO, Easy, Key Automation or Levada — all use the KUBE module.",
+        "data": {
+          "vendor": "Brand",
+          "method": "Setup method"
+        }
+      },
+      "account": {
+        "title": "Sign in",
+        "description": "Email/password signs in directly. For Google/Apple accounts, paste a refresh token obtained from the one-time web login helper.",
+        "data": {
+          "email": "Email",
+          "password": "Password",
+          "refresh_token": "Refresh token (Google/Apple)"
+        }
+      },
+      "pick_gate": {
+        "title": "Select gate",
+        "data": { "gate": "Gate" }
+      },
+      "manual": {
+        "title": "Manual setup",
+        "description": "Enter the gate's Bluetooth MAC and its passkey (a 16-digit number).",
+        "data": {
+          "mac": "Bluetooth MAC",
+          "passkey": "Passkey",
+          "name": "Name"
+        }
+      }
+    },
+    "error": {
+      "auth": "Authentication failed — check your credentials.",
+      "no_gates": "No gates found on this account.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This gate is already set up."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "gate_state": { "name": "Gate state" }
+    },
+    "button": {
+      "pedestrian": { "name": "Pedestrian" },
+      "light": { "name": "Light" }
+    }
+  }
+}

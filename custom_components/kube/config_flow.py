@@ -1,0 +1,141 @@
+"""Config flow for KUBE Gate — hybrid onboarding (account discovery + manual)."""
+from __future__ import annotations
+
+from typing import Any
+
+import voluptuous as vol
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import (
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+    SelectOptionDict,
+)
+
+from pykube.cloud import AuthError, KubeCloud, KubeGate
+from pykube.vendors import VENDORS, DEFAULT_VENDOR
+
+from .const import (
+    CONF_EMAIL, CONF_INSTALLATION_ID, CONF_KEY_P, CONF_KEY_Q, CONF_MAC,
+    CONF_NAME, CONF_PASSKEY, CONF_REFRESH_TOKEN, CONF_SERIAL, CONF_VENDOR, DOMAIN,
+)
+
+_VENDOR_OPTIONS = [
+    SelectOptionDict(value=k, label=v.name) for k, v in VENDORS.items()
+]
+
+
+def _norm_passkey(raw: str) -> str:
+    raw = raw.strip()
+    return raw.zfill(16) if raw.isdigit() and len(raw) < 16 else raw
+
+
+class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
+    VERSION = 1
+
+    def __init__(self) -> None:
+        self._vendor = DEFAULT_VENDOR
+        self._gates: list[KubeGate] = []
+
+    # ---- entry point: pick vendor + method ----
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            self._vendor = user_input[CONF_VENDOR]
+            if user_input["method"] == "manual":
+                return await self.async_step_manual()
+            return await self.async_step_account()
+        schema = vol.Schema({
+            vol.Required(CONF_VENDOR, default=DEFAULT_VENDOR): SelectSelector(
+                SelectSelectorConfig(options=_VENDOR_OPTIONS, mode=SelectSelectorMode.DROPDOWN)),
+            vol.Required("method", default="account"): SelectSelector(
+                SelectSelectorConfig(options=[
+                    SelectOptionDict(value="account", label="Sign in (auto-discover gates)"),
+                    SelectOptionDict(value="manual", label="Manual (MAC + passkey)"),
+                ], mode=SelectSelectorMode.LIST)),
+        })
+        return self.async_show_form(step_id="user", data_schema=schema)
+
+    # ---- manual (BLE only) ----
+    async def async_step_manual(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            mac = user_input[CONF_MAC].upper().replace("-", ":")
+            await self.async_set_unique_id(mac)
+            self._abort_if_unique_id_configured()
+            return self.async_create_entry(
+                title=user_input.get(CONF_NAME) or f"{VENDORS[self._vendor].name} gate",
+                data={
+                    CONF_VENDOR: self._vendor, CONF_MAC: mac,
+                    CONF_PASSKEY: _norm_passkey(user_input[CONF_PASSKEY]),
+                    CONF_NAME: user_input.get(CONF_NAME, ""),
+                },
+            )
+        schema = vol.Schema({
+            vol.Required(CONF_MAC): str,
+            vol.Required(CONF_PASSKEY): str,
+            vol.Optional(CONF_NAME): str,
+        })
+        return self.async_show_form(step_id="manual", data_schema=schema, errors=errors)
+
+    # ---- account login ----
+    async def async_step_account(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            session = async_get_clientsession(self.hass)
+            cloud = KubeCloud(self._vendor, session)
+            email = user_input.get(CONF_EMAIL, "").strip()
+            try:
+                if user_input.get(CONF_REFRESH_TOKEN):
+                    creds = await cloud.auth.from_refresh_token(user_input[CONF_REFRESH_TOKEN].strip())
+                    # email may be unknown with token login; discovery needs it, so
+                    # fall back to the token's account if not provided.
+                    email = email or ""
+                else:
+                    await cloud.auth.sign_in_password(email, user_input["password"])
+                self._gates = await cloud.discover(email) if email else []
+            except AuthError:
+                errors["base"] = "auth"
+            except Exception:  # noqa: BLE001
+                errors["base"] = "unknown"
+            else:
+                if not self._gates:
+                    errors["base"] = "no_gates"
+                elif len(self._gates) == 1:
+                    return await self._create_from_gate(self._gates[0])
+                else:
+                    return await self.async_step_pick_gate()
+        schema = vol.Schema({
+            vol.Optional(CONF_EMAIL, default=""): str,
+            vol.Optional("password", default=""): str,
+            vol.Optional(CONF_REFRESH_TOKEN, default=""): str,
+        })
+        return self.async_show_form(step_id="account", data_schema=schema, errors=errors)
+
+    async def async_step_pick_gate(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            gate = next(g for g in self._gates if g.installation_id == user_input["gate"])
+            return await self._create_from_gate(gate)
+        options = [SelectOptionDict(value=g.installation_id, label=g.name) for g in self._gates]
+        schema = vol.Schema({vol.Required("gate"): SelectSelector(
+            SelectSelectorConfig(options=options, mode=SelectSelectorMode.DROPDOWN))})
+        return self.async_show_form(step_id="pick_gate", data_schema=schema)
+
+    async def _create_from_gate(self, gate: KubeGate) -> ConfigFlowResult:
+        mac = (gate.mac or "").upper().replace("-", ":")
+        if mac:
+            await self.async_set_unique_id(mac)
+            self._abort_if_unique_id_configured()
+        return self.async_create_entry(
+            title=gate.name,
+            data={
+                CONF_VENDOR: gate.vendor_key,
+                CONF_MAC: mac,
+                CONF_PASSKEY: _norm_passkey(gate.passkey),
+                CONF_SERIAL: gate.serial,
+                CONF_INSTALLATION_ID: gate.installation_id,
+                CONF_KEY_P: gate.key_p,
+                CONF_KEY_Q: gate.key_q,
+                CONF_NAME: gate.name,
+            },
+        )
