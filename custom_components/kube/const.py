@@ -5,7 +5,7 @@ from homeassistant.const import Platform
 
 DOMAIN = "kube"
 
-PLATFORMS = [Platform.COVER, Platform.BUTTON, Platform.SENSOR]
+PLATFORMS = [Platform.COVER, Platform.BUTTON, Platform.LIGHT, Platform.SENSOR]
 
 # config entry keys
 CONF_VENDOR = "vendor"
@@ -22,4 +22,8 @@ CONF_INSTALLATION_ID = "installation_id"
 CONF_GATE_PEM = "gate_pem"
 CONF_ESP_AUTH_ID = "esp_auth_id"
 
-DEFAULT_SCAN_INTERVAL = 30  # seconds
+# options
+CONF_SCAN_INTERVAL = "scan_interval"
+DEFAULT_SCAN_INTERVAL = 30   # seconds between BLE status polls
+MIN_SCAN_INTERVAL = 0        # 0 = disable periodic polling (status only after commands)
+MAX_SCAN_INTERVAL = 3600

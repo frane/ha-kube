@@ -1,9 +1,7 @@
-"""Button entities (pedestrian / light) for a KUBE gate."""
+"""Button entities (pedestrian) for a KUBE gate."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from collections.abc import Callable, Coroutine
-from typing import Any
 
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.core import HomeAssistant
@@ -22,8 +20,6 @@ class KubeButtonDescription(ButtonEntityDescription):
 BUTTONS: tuple[KubeButtonDescription, ...] = (
     KubeButtonDescription(key="pedestrian", translation_key="pedestrian",
                           icon="mdi:walk", action="pedestrian"),
-    KubeButtonDescription(key="light", translation_key="light",
-                          icon="mdi:lightbulb", action="light"),
 )
 
 

@@ -34,8 +34,16 @@ class KubeGateCover(KubeEntity, CoverEntity):
 
     @property
     def is_closed(self) -> bool | None:
-        # cgrp.r6 (0 = closed, else open); cinf.cstate is static on this firmware.
+        # Door status from c77 (low byte); see kubegate.states.
         return states.gate_is_closed(self.coordinator.data or {})
+
+    @property
+    def is_opening(self) -> bool:
+        return states.gate_is_opening(self.coordinator.data or {}) or False
+
+    @property
+    def is_closing(self) -> bool:
+        return states.gate_is_closing(self.coordinator.data or {}) or False
 
     async def async_open_cover(self, **kwargs) -> None:
         await self.coordinator.async_action("open")

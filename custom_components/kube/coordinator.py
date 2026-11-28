@@ -1,6 +1,12 @@
-"""BLE-preferred coordinator with cloud fallback for a KUBE gate."""
+"""Connect-per-command BLE coordinator (with cloud fallback) for a KUBE gate.
+
+A held BLE connection contends with the gate module, so every command and every
+status poll uses a fresh connect -> act -> read -> disconnect cycle, serialised
+by a lock. Polling interval is configurable (0 disables it).
+"""
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import timedelta
 
@@ -17,44 +23,62 @@ from kubegate.cloud import KubeCloud, KubeGate
 from .const import (
     CONF_EMAIL, CONF_ESP_AUTH_ID, CONF_GATE_PEM, CONF_INSTALLATION_ID,
     CONF_KEY_P, CONF_KEY_Q, CONF_MAC, CONF_PASSKEY, CONF_REFRESH_TOKEN,
-    CONF_VENDOR, DEFAULT_SCAN_INTERVAL, DOMAIN,
+    CONF_SCAN_INTERVAL, CONF_VENDOR, DEFAULT_SCAN_INTERVAL, DOMAIN,
 )
 
 _LOGGER = logging.getLogger(__name__)
 
 
+def scan_interval_seconds(entry: ConfigEntry) -> int:
+    raw = entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+    try:
+        return max(0, int(raw))
+    except (TypeError, ValueError):
+        return DEFAULT_SCAN_INTERVAL
+
+
 class KubeCoordinator(DataUpdateCoordinator[dict]):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
-        super().__init__(hass, _LOGGER, name=f"{DOMAIN} {entry.title}",
-                         update_interval=timedelta(seconds=DEFAULT_SCAN_INTERVAL))
+        secs = scan_interval_seconds(entry)
+        super().__init__(
+            hass, _LOGGER, name=f"{DOMAIN} {entry.title}",
+            update_interval=timedelta(seconds=secs) if secs > 0 else None,
+        )
         self.entry = entry
         self.mac: str = entry.data.get(CONF_MAC, "")
         self._passkey: str = entry.data.get(CONF_PASSKEY, "")
-        self._device: KubeBleDevice | None = None
+        self._ble_lock = asyncio.Lock()
         self.last_transport: str | None = None
         d = entry.data
         self._cloud_ok = bool(d.get(CONF_REFRESH_TOKEN) and d.get(CONF_ESP_AUTH_ID)
                               and d.get(CONF_GATE_PEM) and d.get(CONF_KEY_P) and d.get(CONF_EMAIL))
 
-    # ---- BLE ----
-    def _ble_in_range(self):
+    # ---- BLE (fresh connection per operation; never held) ----
+    def _ble_device(self):
         if not self.mac:
             return None
-        # HA's bluetooth cache is keyed by UPPERCASE address; format_mac stores
-        # it lowercase, so a lowercase lookup never matches -> always "cloud".
+        # HA's bluetooth cache is keyed by UPPERCASE address.
         return bluetooth.async_ble_device_from_address(
             self.hass, self.mac.upper(), connectable=True)
 
-    async def _ensure_connected(self) -> KubeBleDevice:
-        if self._device is not None and self._device.is_connected:
-            return self._device
-        dev_ble = self._ble_in_range()
-        if dev_ble is None:
-            raise UpdateFailed(f"KUBE gate {self.mac} not in BLE range")
-        dev = KubeBleDevice(dev_ble, self._passkey)
-        await dev.connect()
-        self._device = dev
-        return dev
+    async def _ble_session(self, do_action: str | None) -> dict:
+        """Fresh connect -> optional action -> read status -> disconnect."""
+        async with self._ble_lock:
+            dev_ble = self._ble_device()
+            if dev_ble is None:
+                raise UpdateFailed(f"KUBE gate {self.mac} not in BLE range")
+            dev = KubeBleDevice(dev_ble, self._passkey)
+            await dev.connect()
+            try:
+                if do_action is not None:
+                    await dev.action(do_action)
+                    await asyncio.sleep(0.8)  # let the gate update before reading
+                return await dev.refresh()
+            finally:
+                try:
+                    await dev.disconnect()
+                except Exception:  # noqa: BLE001
+                    pass
 
     # ---- cloud ----
     async def _cloud_send(self, action: str) -> None:
@@ -72,43 +96,39 @@ class KubeCoordinator(DataUpdateCoordinator[dict]):
 
     # ---- coordinator ----
     async def _async_update_data(self) -> dict:
-        if self._ble_in_range() is None:
-            # BLE out of range: stay available for cloud control, keep last status
+        if self._ble_device() is None:
+            # Out of BLE range: stay available for cloud control, keep last status.
             if self._cloud_ok:
                 return self.data or {}
             raise UpdateFailed(f"KUBE gate {self.mac} not in BLE range")
         try:
-            dev = await self._ensure_connected()
-            return await dev.refresh()
+            status = await self._ble_session(None)
+            self.last_transport = "bluetooth"
+            return status
         except Exception as err:  # noqa: BLE001
-            self._device = None
             if self._cloud_ok:
+                _LOGGER.debug("KUBE BLE poll failed (%s); keeping last status", err)
                 return self.data or {}
             raise UpdateFailed(str(err)) from err
 
     async def async_action(self, action: str) -> None:
-        # Prefer BLE (fast, local); fall back to cloud when out of range.
-        if self._ble_in_range() is not None:
+        # Prefer BLE (local, and it returns fresh status); fall back to cloud.
+        if self._ble_device() is not None:
             try:
-                dev = await self._ensure_connected()
-                await dev.action(action)
-                _LOGGER.debug("KUBE %s sent via BLE", action)
+                status = await self._ble_session(action)
                 self.last_transport = "bluetooth"
-                await self.async_request_refresh()
+                self.async_set_updated_data(status)
+                _LOGGER.debug("KUBE %s sent via BLE", action)
                 return
             except Exception as err:  # noqa: BLE001
                 _LOGGER.warning("KUBE BLE action failed (%s); trying cloud", err)
-                self._device = None
         if self._cloud_ok:
             await self._cloud_send(action)
-            _LOGGER.warning("KUBE %s sent via cloud (BLE unavailable)", action)
             self.last_transport = "cloud"
+            _LOGGER.debug("KUBE %s sent via cloud (BLE unavailable)", action)
             return
         raise HomeAssistantError(
             "KUBE gate not reachable (out of BLE range, no cloud configured)")
 
     async def async_shutdown(self) -> None:
         await super().async_shutdown()
-        if getattr(self, "_device", None) is not None:
-            await self._device.disconnect()
-            self._device = None

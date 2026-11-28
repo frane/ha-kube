@@ -1,4 +1,4 @@
-"""Sensors for a KUBE gate: gate state, Bluetooth signal, connection path."""
+"""Sensors for a KUBE gate: gate state, signal, connection, cycle counters."""
 from __future__ import annotations
 
 from homeassistant.components import bluetooth
@@ -25,10 +25,14 @@ async def async_setup_entry(
         KubeGateStateSensor(coordinator),
         KubeSignalSensor(coordinator),
         KubeConnectionSensor(coordinator),
+        KubeTotalCyclesSensor(coordinator),
+        KubeCyclesToMaintenanceSensor(coordinator),
     ])
 
 
 class KubeGateStateSensor(KubeEntity, SensorEntity):
+    """Detailed gate status (full c77 label), with raw fields as attributes."""
+
     _attr_translation_key = "gate_state"
     _attr_icon = "mdi:gate"
 
@@ -38,21 +42,23 @@ class KubeGateStateSensor(KubeEntity, SensorEntity):
 
     @property
     def native_value(self) -> str | None:
-        closed = states.gate_is_closed(self.coordinator.data or {})
-        if closed is None:
-            return None
-        return "closed" if closed else "open"
+        return states.door_label(self.coordinator.data or {})
 
     @property
     def extra_state_attributes(self) -> dict:
         data = self.coordinator.data or {}
         attrs: dict = {}
+        door = states.door_status(data)
+        if door is not None:
+            attrs["door_status"] = door
+        # raw parameters, so the mapping can be verified against the physical gate
+        cpar = data.get("cpar") or {}
+        for key in ("c77", "c76", "c6A", "c6B"):
+            if key in cpar:
+                attrs[f"{key}_raw"] = cpar[key]
         cs = self._cstate()
         if cs is not None:
             attrs["cstate_raw"] = cs
-        r6 = (data.get("cgrp") or {}).get("r6")
-        if r6 is not None:
-            attrs["r6"] = r6
         return attrs
 
 
@@ -105,3 +111,38 @@ class KubeConnectionSensor(KubeEntity, SensorEntity):
     def extra_state_attributes(self) -> dict:
         lt = getattr(self.coordinator, "last_transport", None)
         return {"last_used": lt} if lt else {}
+
+
+class KubeTotalCyclesSensor(KubeEntity, SensorEntity):
+    """Total gate cycles (c6A)."""
+
+    _attr_translation_key = "total_cycles"
+    _attr_icon = "mdi:counter"
+    _attr_native_unit_of_measurement = "cycles"
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.mac}_total_cycles"
+
+    @property
+    def native_value(self) -> int | None:
+        return states.total_cycles(self.coordinator.data or {})
+
+
+class KubeCyclesToMaintenanceSensor(KubeEntity, SensorEntity):
+    """Cycles remaining until maintenance (c6B)."""
+
+    _attr_translation_key = "cycles_to_maintenance"
+    _attr_icon = "mdi:calendar-clock"
+    _attr_native_unit_of_measurement = "cycles"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.mac}_cycles_to_maintenance"
+
+    @property
+    def native_value(self) -> int | None:
+        return states.cycles_to_maintenance(self.coordinator.data or {})

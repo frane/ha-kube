@@ -6,7 +6,8 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.components import bluetooth
 from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.core import callback
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import format_mac
 from homeassistant.helpers.selector import (
@@ -14,6 +15,9 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
     SelectSelectorMode,
     SelectOptionDict,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
@@ -25,7 +29,8 @@ from kubegate.vendors import VENDORS, DEFAULT_VENDOR
 from .const import (
     CONF_EMAIL, CONF_ESP_AUTH_ID, CONF_GATE_PEM, CONF_INSTALLATION_ID,
     CONF_KEY_P, CONF_KEY_Q, CONF_MAC, CONF_NAME, CONF_PASSKEY, CONF_REFRESH_TOKEN,
-    CONF_SERIAL, CONF_VENDOR, DOMAIN,
+    CONF_SCAN_INTERVAL, CONF_SERIAL, CONF_VENDOR, DEFAULT_SCAN_INTERVAL,
+    MAX_SCAN_INTERVAL, MIN_SCAN_INTERVAL, DOMAIN,
 )
 
 GUIDE_URL = "https://github.com/frane/ha-kube/blob/main/docs/sign-in-google-apple.md"
@@ -48,6 +53,11 @@ def _hex(mac: str) -> str:
 
 class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> "KubeOptionsFlow":
+        return KubeOptionsFlow(config_entry)
 
     def __init__(self) -> None:
         self._vendor = DEFAULT_VENDOR
@@ -224,4 +234,28 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
                 CONF_EMAIL: gate.owner_email, CONF_REFRESH_TOKEN: self._refresh_token,
                 CONF_NAME: gate.name,
             },
+        )
+
+
+class KubeOptionsFlow(OptionsFlow):
+    """Options: how often to poll the gate for status over BLE."""
+
+    def __init__(self, config_entry: ConfigEntry) -> None:
+        self._entry = config_entry
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(title="", data=user_input)
+        current = self._entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+        schema = vol.Schema({
+            vol.Optional(CONF_SCAN_INTERVAL, default=current): NumberSelector(
+                NumberSelectorConfig(
+                    min=MIN_SCAN_INTERVAL, max=MAX_SCAN_INTERVAL, step=5,
+                    unit_of_measurement="s", mode=NumberSelectorMode.BOX,
+                )
+            ),
+        })
+        return self.async_show_form(
+            step_id="init", data_schema=schema,
+            description_placeholders={"default": str(DEFAULT_SCAN_INTERVAL)},
         )

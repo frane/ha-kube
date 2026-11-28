@@ -68,14 +68,33 @@
       },
       "connection": {
         "name": "Connection"
+      },
+      "total_cycles": {
+        "name": "Total cycles"
+      },
+      "cycles_to_maintenance": {
+        "name": "Cycles to maintenance"
       }
     },
     "button": {
       "pedestrian": {
         "name": "Pedestrian"
-      },
+      }
+    },
+    "light": {
       "light": {
         "name": "Light"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "KUBE Gate options",
+        "description": "How often to poll the gate for status over Bluetooth. 0 = only after you send a command (saves radio/battery); default {default}s.",
+        "data": {
+          "scan_interval": "Status poll interval (seconds)"
+        }
       }
     }
   }
