@@ -42,6 +42,8 @@ Wenn sich deine Zentrale über Bluetooth als `KUBE…` meldet (z. B. `KUBEAUW`),
 Ohne HACS: den Ordner `custom_components/kube` in den Ordner `custom_components` deiner Home-Assistant-Konfiguration kopieren und neu starten.
 </details>
 
+> **Voraussetzung:** Dein Tor muss bereits in der Hersteller-App (AVO / Easy / Key Automation / Levada) eingerichtet und gekoppelt sein. Diese Integration nutzt den vorhandenen passkey des Tors — sie koppelt oder provisioniert kein Tor von Grund auf.
+
 ## Tor hinzufügen
 
 *Einstellungen → Geräte & Dienste → Integration hinzufügen →* **KUBE Gate**, dann Methode wählen:

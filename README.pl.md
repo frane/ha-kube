@@ -42,6 +42,8 @@ Starsze wersje HACS znają to tylko jako repozytorium niestandardowe: **⋮ (pra
 Bez HACS: skopiuj folder `custom_components/kube` do folderu `custom_components` w konfiguracji Home Assistant i uruchom ponownie.
 </details>
 
+> **Wymaganie:** brama musi być już skonfigurowana i sparowana w aplikacji producenta (AVO / Easy / Key Automation / Levada). Ta integracja korzysta z istniejącego passkey bramy — nie paruje ani nie provisionuje bramy od zera.
+
 ## Dodawanie bramy
 
 *Ustawienia → Urządzenia i usługi → Dodaj integrację →* **KUBE Gate**, następnie wybierz metodę:

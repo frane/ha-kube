@@ -42,6 +42,8 @@ Le versioni più vecchie di HACS lo riconoscono solo come repository personalizz
 Senza HACS: copia la cartella `custom_components/kube` nella cartella `custom_components` della tua configurazione di Home Assistant e riavvia.
 </details>
 
+> **Prerequisito:** il cancello deve essere già configurato e associato nell'app del produttore (AVO / Easy / Key Automation / Levada). Questa integrazione usa la passkey esistente del cancello — non esegue l'associazione o il provisioning da zero.
+
 ## Aggiungere il cancello
 
 *Impostazioni → Dispositivi e servizi → Aggiungi integrazione →* **KUBE Gate**, poi scegli un metodo:

@@ -42,6 +42,8 @@ Older HACS versions only know it as a custom repository: **⋮ (top right) → C
 Without HACS: copy the folder `custom_components/kube` into the `custom_components` folder of your Home Assistant configuration and restart.
 </details>
 
+> **Prerequisite:** your gate must already be set up and paired in the vendor app (AVO / Easy / Key Automation / Levada). This integration uses the gate's existing passkey — it does not pair or provision a gate from scratch.
+
 ## Add your gate
 
 *Settings → Devices & Services → Add Integration →* **KUBE Gate**, then pick a method:
