@@ -4,7 +4,7 @@
 
 Steruj bramą z Home Assistant — lokalnie przez **Bluetooth**, z awaryjnym trybem **chmury**, gdy jesteś poza domem. Aplikacja producenta działa dalej.
 
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz/)
+[![HACS](https://img.shields.io/badge/HACS-Integration-41BDF5.svg)](https://hacs.xyz/)
 [![Otwórz w HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=frane&repository=ha-kube&category=integration)
 
 Kod protokołu znajduje się w bibliotece [kubegate](https://github.com/frane/kubegate). Home Assistant instaluje ją automatycznie.
@@ -39,7 +39,7 @@ Jeśli Twoja centrala zgłasza się przez Bluetooth jako `KUBE…` (np. `KUBEAUW
 
 <details><summary>Nie ma w HACS?</summary>
 
-Starsze wersje HACS znają to tylko jako repozytorium niestandardowe: **⋮ (prawy górny róg) → Niestandardowe repozytoria**, Repozytorium `https://github.com/frane/ha-kube`, Typ **Integration** → **Dodaj**, następnie przejdź do kroku 1.
+Jeśli nie ma go jeszcze na liście w Twoim HACS, dodaj je jako repozytorium niestandardowe: **⋮ (prawy górny róg) → Niestandardowe repozytoria**, Repozytorium `https://github.com/frane/ha-kube`, Typ **Integration** → **Dodaj**, następnie przejdź do kroku 1.
 
 Bez HACS: skopiuj folder `custom_components/kube` do folderu `custom_components` w konfiguracji Home Assistant i uruchom ponownie.
 </details>

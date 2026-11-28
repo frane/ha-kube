@@ -4,7 +4,7 @@
 
 Steuere dein Tor aus Home Assistant — lokal über **Bluetooth**, mit **Cloud**-Fallback, wenn du unterwegs bist. Die Hersteller-App funktioniert weiter.
 
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz/)
+[![HACS](https://img.shields.io/badge/HACS-Integration-41BDF5.svg)](https://hacs.xyz/)
 [![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=frane&repository=ha-kube&category=integration)
 
 Der Protokoll-Code steckt in der Bibliothek [kubegate](https://github.com/frane/kubegate). Home Assistant installiert sie automatisch.
@@ -39,7 +39,7 @@ Wenn sich deine Zentrale über Bluetooth als `KUBE…` meldet (z. B. `KUBEAUW`),
 
 <details><summary>In HACS nicht gefunden?</summary>
 
-Ältere HACS-Versionen kennen es nur als benutzerdefiniertes Repository: **⋮ (oben rechts) → Benutzerdefinierte Repositories**, Repository `https://github.com/frane/ha-kube`, Typ **Integration** → **Hinzufügen**, dann weiter mit Schritt 1.
+Falls es in deinem HACS noch nicht gelistet ist, füge es als benutzerdefiniertes Repository hinzu: **⋮ (oben rechts) → Benutzerdefinierte Repositories**, Repository `https://github.com/frane/ha-kube`, Typ **Integration** → **Hinzufügen**, dann weiter mit Schritt 1.
 
 Ohne HACS: den Ordner `custom_components/kube` in den Ordner `custom_components` deiner Home-Assistant-Konfiguration kopieren und neu starten.
 </details>

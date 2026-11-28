@@ -4,7 +4,7 @@
 
 Control your gate from Home Assistant — locally over **Bluetooth**, with a **cloud** fallback when you're away. No vendor app required to keep it running.
 
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz/)
+[![HACS](https://img.shields.io/badge/HACS-Integration-41BDF5.svg)](https://hacs.xyz/)
 [![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=frane&repository=ha-kube&category=integration)
 
 The protocol code lives in the library [kubegate](https://github.com/frane/kubegate). Home Assistant installs it automatically.
@@ -39,7 +39,7 @@ If your central unit reports as `KUBE…` over Bluetooth (e.g. `KUBEAUW`), you'r
 
 <details><summary>Not found in HACS?</summary>
 
-Older HACS versions only know it as a custom repository: **⋮ (top right) → Custom repositories**, Repository `https://github.com/frane/ha-kube`, Type **Integration** → **Add**, then continue with step 1.
+If it isn't listed in your HACS yet, add it as a custom repository: **⋮ (top right) → Custom repositories**, Repository `https://github.com/frane/ha-kube`, Type **Integration** → **Add**, then continue with step 1.
 
 Without HACS: copy the folder `custom_components/kube` into the `custom_components` folder of your Home Assistant configuration and restart.
 </details>

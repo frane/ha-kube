@@ -4,7 +4,7 @@
 
 Controlla il tuo cancello da Home Assistant — in locale via **Bluetooth**, con fallback **cloud** quando sei fuori casa. L'app del produttore continua a funzionare.
 
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz/)
+[![HACS](https://img.shields.io/badge/HACS-Integration-41BDF5.svg)](https://hacs.xyz/)
 [![Apri in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=frane&repository=ha-kube&category=integration)
 
 Il codice del protocollo è nella libreria [kubegate](https://github.com/frane/kubegate). Home Assistant la installa automaticamente.
@@ -39,7 +39,7 @@ Se la tua centrale si presenta come `KUBE…` via Bluetooth (es. `KUBEAUW`), sei
 
 <details><summary>Non lo trovi in HACS?</summary>
 
-Le versioni più vecchie di HACS lo riconoscono solo come repository personalizzato: **⋮ (in alto a destra) → Repository personalizzati**, Repository `https://github.com/frane/ha-kube`, Tipo **Integration** → **Aggiungi**, poi continua dal passo 1.
+Se non è ancora elencato nel tuo HACS, aggiungilo come repository personalizzato: **⋮ (in alto a destra) → Repository personalizzati**, Repository `https://github.com/frane/ha-kube`, Tipo **Integration** → **Aggiungi**, poi continua dal passo 1.
 
 Senza HACS: copia la cartella `custom_components/kube` nella cartella `custom_components` della tua configurazione di Home Assistant e riavvia.
 </details>
