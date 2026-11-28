@@ -24,9 +24,11 @@ Se la tua centrale si presenta come `KUBE…` via Bluetooth (es. `KUBEAUW`), sei
 
 ## Funzioni
 
-- **Cover** — apri / chiudi, con stato aperto/chiuso in tempo reale. In Apple HomeKit compare come un singolo accessorio Porta garage.
-- **Pulsanti** — pedonale (una anta) e luce di cortesia.
-- **Sensore** — stato del cancello.
+- **Cover** — apri / chiudi, con stato in tempo reale (aperto, chiuso, in apertura, in chiusura). In Apple HomeKit compare come un singolo accessorio Porta garage.
+- **Luce** — luce di cortesia come luce commutabile con stato acceso/spento reale.
+- **Pulsante** — pedonale (una anta).
+- **Sensori** — stato dettagliato del cancello (ad es. *Opening*, *Closed*, *Photocell activated*), più diagnostica: tipo di connessione, segnale Bluetooth, cicli totali e cicli alla manutenzione.
+- **Polling regolabile** — scegli ogni quanto leggere lo stato via Bluetooth, oppure disattiva la lettura periodica.
 - **Prima il locale, poi il cloud** — i comandi passano via Bluetooth quando il cancello è a portata (veloce) e ripiegano sul relay cloud quando non lo è.
 - **Configurazione semplice** — accedi con l'account del tuo marchio per importare i cancelli automaticamente, oppure inserisci MAC e passkey a mano.
 
@@ -65,17 +67,23 @@ Inserisci il **MAC Bluetooth** del cancello e la sua **passkey** (un numero di 1
 
 | Entità | Tipo | Cosa fa |
 |---|---|---|
-| Cancello | Cover (garage) | Apri / chiudi, stato aperto/chiuso |
+| Cancello | Cover (cancello) | Apri / chiudi; aperto, chiuso, in apertura, in chiusura |
+| Luce | Luce | Luce di cortesia, stato acceso/spento |
 | Pedonale | Pulsante | Apre una anta / parziale |
-| Luce | Pulsante | Luce di cortesia |
-| Stato cancello | Sensore | `open` / `closed` (valori grezzi come attributi) |
+| Stato cancello | Sensore | Testo di stato dettagliato della centrale (valori grezzi come attributi) |
+| Intervallo di lettura stato | Numero (configurazione) | Secondi tra le letture dello stato; `0` = solo dopo un comando |
+| Connessione | Sensore (diagnostica) | `bluetooth` / `cloud` / `unavailable`; gli attributi mostrano la versione della libreria e se l'autenticazione Bluetooth è riuscita |
+| Intensità del segnale | Sensore (diagnostica) | RSSI Bluetooth del cancello |
+| Cicli totali | Sensore (diagnostica) | Contatore cicli della centrale |
+| Cicli alla manutenzione | Sensore (diagnostica) | Cicli rimanenti all'intervallo di manutenzione |
+
+Dalla pagina del dispositivo si può scaricare un file di diagnostica (*Scarica diagnostica*) con le credenziali oscurate.
 
 ## Come funziona
 
 Ogni comando è un piccolo frame cifrato. Via **Bluetooth** l'integrazione esegue l'handshake KUBE (chiave derivata via AES per ogni connessione) e scrive il comando in locale. Quando il cancello è fuori portata Bluetooth e hai effettuato l'accesso, il comando viene invece cifrato con la chiave pubblica del cancello, firmato con la chiave della tua installazione e scritto nel relay cloud del cancello — esattamente ciò che fa l'app ufficiale da remoto.
 
-Lo stato aperto/chiuso è letto dall'uscita in tempo reale del cancello (`cgrp.r6`). Il campo grezzo `cstate` è riportato come attributo, ma sul firmware attuale non è una posizione affidabile.
-
+Lo stato (stato del cancello, luce, contatori dei cicli) è letto dalla centrale via Bluetooth: subito dopo ogni comando e poi all'intervallo di lettura impostato. Le modifiche fatte con il telecomando o con l'app del produttore compaiono alla lettura successiva. Per lo stato il cancello deve essere a portata Bluetooth — il ripiego cloud invia i comandi ma non riporta lo stato.
 ## Crediti
 
 Basato su [kubegate](https://github.com/frane/kubegate). Non affiliato a Key Automation né ai marchi elencati; i marchi appartengono ai rispettivi proprietari.

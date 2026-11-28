@@ -24,9 +24,11 @@ If your central unit reports as `KUBE…` over Bluetooth (e.g. `KUBEAUW`), you'r
 
 ## Features
 
-- **Cover** — open / close, with live open/closed state. Bridges to Apple HomeKit as a single Garage Door accessory.
-- **Buttons** — pedestrian (single leaf) and courtesy light.
-- **Sensor** — gate state.
+- **Cover** — open / close, with live state (open, closed, opening, closing). Bridges to Apple HomeKit as a single Garage Door accessory.
+- **Light** — courtesy light as a switchable light with real on/off state.
+- **Button** — pedestrian (single leaf).
+- **Sensors** — detailed gate state (e.g. *Opening*, *Closed*, *Photocell activated*), plus diagnostics: connection path, Bluetooth signal, total cycles and cycles to maintenance.
+- **Adjustable polling** — set how often the status is read over Bluetooth, or switch periodic polling off.
 - **Local first, cloud fallback** — commands go over Bluetooth when the gate is in range (fast), and fall back to the cloud relay when it isn't.
 - **Easy onboarding** — sign in with your brand account to import your gates automatically, or enter the gate's MAC and passkey by hand.
 
@@ -65,17 +67,23 @@ Enter the gate's **Bluetooth MAC** and its **passkey** (a 16-digit number). This
 
 | Entity | Type | What it does |
 |---|---|---|
-| Gate | Cover (garage) | Open / close, open-closed state |
+| Gate | Cover (gate) | Open / close; open, closed, opening, closing |
+| Light | Light | Courtesy light, on/off state |
 | Pedestrian | Button | Opens a single leaf / partial |
-| Light | Button | Courtesy light |
-| Gate state | Sensor | `open` / `closed` (raw values as attributes) |
+| Gate state | Sensor | Detailed status text from the control unit (raw values as attributes) |
+| Status poll interval | Number (configuration) | Seconds between status reads; `0` = only after a command |
+| Connection | Sensor (diagnostic) | `bluetooth` / `cloud` / `unavailable`; attributes show library version and whether Bluetooth authentication succeeded |
+| Signal strength | Sensor (diagnostic) | Bluetooth RSSI of the gate |
+| Total cycles | Sensor (diagnostic) | Cycle counter of the control unit |
+| Cycles to maintenance | Sensor (diagnostic) | Cycles left until the service interval |
+
+A redacted diagnostics file can be downloaded from the device page (*Download diagnostics*).
 
 ## How it works
 
 Each command is a small encrypted frame. Over **Bluetooth**, the integration performs the KUBE handshake (AES-derived per-connection key) and writes the command locally. When the gate is out of Bluetooth range and you signed in, it instead encrypts the command to the gate's public key, signs it with your installation key, and writes it to the gate's cloud relay — exactly what the official app does remotely.
 
-Open/closed state is read from the gate's live output (`cgrp.r6`). The raw `cstate` field is reported as an attribute but is not a reliable position on current firmware.
-
+The status (gate state, light, cycle counters) is read from the control unit over Bluetooth: right after each command and then at the configured poll interval. Changes made with the remote control or the vendor app show up at the next poll. Status needs the gate to be in Bluetooth range — the cloud fallback sends commands but does not report state.
 ## Credits
 
 Built on [kubegate](https://github.com/frane/kubegate). Not affiliated with Key Automation or any brand listed above; trademarks belong to their owners.

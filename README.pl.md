@@ -24,9 +24,11 @@ Jeśli Twoja centrala zgłasza się przez Bluetooth jako `KUBE…` (np. `KUBEAUW
 
 ## Funkcje
 
-- **Roleta (Cover)** — otwórz / zamknij, z bieżącym stanem otwarta/zamknięta. W Apple HomeKit pojawia się jako pojedyncze urządzenie Brama garażowa.
-- **Przyciski** — pieszy (jedno skrzydło) i światło.
-- **Czujnik** — stan bramy.
+- **Roleta (Cover)** — otwórz / zamknij, z bieżącym stanem (otwarta, zamknięta, otwieranie, zamykanie). W Apple HomeKit pojawia się jako pojedyncze urządzenie Brama garażowa.
+- **Światło** — światło jako przełączana encja z rzeczywistym stanem włączone/wyłączone.
+- **Przycisk** — pieszy (jedno skrzydło).
+- **Czujniki** — szczegółowy stan bramy (np. *Opening*, *Closed*, *Photocell activated*) oraz diagnostyka: rodzaj połączenia, sygnał Bluetooth, łączna liczba cykli i cykle do przeglądu.
+- **Regulowane odpytywanie** — ustaw, jak często stan jest odczytywany przez Bluetooth, albo wyłącz okresowe odpytywanie.
 - **Najpierw lokalnie, chmura awaryjnie** — polecenia idą przez Bluetooth, gdy brama jest w zasięgu (szybko), a poza zasięgiem przez przekaźnik w chmurze.
 - **Proste dodawanie** — zaloguj się kontem swojej marki, aby zaimportować bramy automatycznie, albo wpisz MAC i passkey ręcznie.
 
@@ -65,17 +67,23 @@ Wpisz **adres MAC Bluetooth** bramy oraz jej **passkey** (16-cyfrowa liczba). To
 
 | Encja | Typ | Działanie |
 |---|---|---|
-| Brama | Cover (garaż) | Otwórz / zamknij, stan otwarta/zamknięta |
+| Brama | Cover (brama) | Otwórz / zamknij; otwarta, zamknięta, otwieranie, zamykanie |
+| Światło | Światło | Światło, stan włączone/wyłączone |
 | Pieszy | Przycisk | Otwiera jedno skrzydło / częściowo |
-| Światło | Przycisk | Światło |
-| Stan bramy | Czujnik | `open` / `closed` (wartości surowe jako atrybuty) |
+| Stan bramy | Czujnik | Szczegółowy tekst stanu z centrali (wartości surowe jako atrybuty) |
+| Interwał odczytu stanu | Liczba (konfiguracja) | Sekundy między odczytami stanu; `0` = tylko po poleceniu |
+| Połączenie | Czujnik (diagnostyka) | `bluetooth` / `cloud` / `unavailable`; atrybuty pokazują wersję biblioteki i to, czy uwierzytelnienie Bluetooth się powiodło |
+| Siła sygnału | Czujnik (diagnostyka) | RSSI Bluetooth bramy |
+| Łączna liczba cykli | Czujnik (diagnostyka) | Licznik cykli centrali |
+| Cykle do przeglądu | Czujnik (diagnostyka) | Cykle pozostałe do przeglądu |
+
+Na stronie urządzenia można pobrać plik diagnostyczny (*Pobierz diagnostykę*) z zamaskowanymi danymi dostępowymi.
 
 ## Jak to działa
 
 Każde polecenie to mały zaszyfrowany ramek. Przez **Bluetooth** integracja wykonuje handshake KUBE (klucz wyprowadzony przez AES dla każdego połączenia) i zapisuje polecenie lokalnie. Gdy brama jest poza zasięgiem Bluetooth, a Ty jesteś zalogowany, polecenie jest szyfrowane kluczem publicznym bramy, podpisywane kluczem Twojej instalacji i zapisywane w przekaźniku chmurowym bramy — dokładnie tak, jak robi to oficjalna aplikacja zdalnie.
 
-Stan otwarta/zamknięta jest odczytywany z bieżącego wyjścia bramy (`cgrp.r6`). Surowe pole `cstate` jest podawane jako atrybut, ale na obecnym firmware nie jest wiarygodną pozycją.
-
+Stan (stan bramy, światło, liczniki cykli) jest odczytywany z centrali przez Bluetooth: zaraz po każdym poleceniu, a potem w ustawionym interwale. Zmiany wykonane pilotem lub aplikacją producenta pojawiają się przy następnym odczycie. Do odczytu stanu brama musi być w zasięgu Bluetooth — awaryjna chmura wysyła polecenia, ale nie zwraca stanu.
 ## Podziękowania
 
 Zbudowane na [kubegate](https://github.com/frane/kubegate). Niepowiązane z Key Automation ani żadną z wymienionych marek; znaki towarowe należą do ich właścicieli.

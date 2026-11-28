@@ -24,9 +24,11 @@ Wenn sich deine Zentrale über Bluetooth als `KUBE…` meldet (z. B. `KUBEAUW`),
 
 ## Funktionen
 
-- **Cover** — öffnen / schließen mit Live-Zustand offen/geschlossen. Erscheint in Apple HomeKit als einzelnes Garagentor.
-- **Buttons** — Fußgänger (ein Flügel) und Licht.
-- **Sensor** — Tor-Zustand.
+- **Cover** — öffnen / schließen mit Live-Zustand (offen, geschlossen, öffnet, schließt). Erscheint in Apple HomeKit als einzelnes Garagentor.
+- **Licht** — Licht als schaltbare Licht-Entität mit echtem An/Aus-Zustand.
+- **Button** — Fußgänger (ein Flügel).
+- **Sensoren** — detaillierter Tor-Zustand (z. B. *Opening*, *Closed*, *Photocell activated*), dazu Diagnose: Verbindungsweg, Bluetooth-Signal, Gesamt-Zyklen und Zyklen bis zur Wartung.
+- **Einstellbares Polling** — lege fest, wie oft der Status über Bluetooth gelesen wird, oder schalte das regelmäßige Abfragen aus.
 - **Lokal zuerst, Cloud als Fallback** — Befehle gehen über Bluetooth, wenn das Tor in Reichweite ist (schnell), sonst über das Cloud-Relay.
 - **Einfaches Onboarding** — mit deinem Marken-Account anmelden und Tore automatisch importieren, oder MAC und passkey von Hand eintragen.
 
@@ -65,17 +67,23 @@ Die **Bluetooth-MAC** des Tors und den **passkey** (eine 16-stellige Zahl) eintr
 
 | Entität | Typ | Funktion |
 |---|---|---|
-| Tor | Cover (Garage) | Öffnen / schließen, Zustand offen/zu |
+| Tor | Cover (Tor) | Öffnen / schließen; offen, geschlossen, öffnet, schließt |
+| Licht | Licht | Licht, An/Aus-Zustand |
 | Fußgänger | Button | Öffnet einen Flügel / teilweise |
-| Licht | Button | Licht |
-| Tor-Zustand | Sensor | `open` / `closed` (Rohwerte als Attribute) |
+| Tor-Zustand | Sensor | Detaillierter Statustext der Steuerung (Rohwerte als Attribute) |
+| Status-Abfrageintervall | Zahl (Konfiguration) | Sekunden zwischen Status-Abfragen; `0` = nur nach einem Befehl |
+| Verbindung | Sensor (Diagnose) | `bluetooth` / `cloud` / `unavailable`; Attribute zeigen Bibliotheksversion und ob die Bluetooth-Anmeldung geklappt hat |
+| Signalstärke | Sensor (Diagnose) | Bluetooth-RSSI des Tors |
+| Gesamt-Zyklen | Sensor (Diagnose) | Zyklenzähler der Steuerung |
+| Zyklen bis Wartung | Sensor (Diagnose) | Verbleibende Zyklen bis zum Wartungsintervall |
+
+Auf der Geräteseite lässt sich eine Diagnosedatei herunterladen (*Diagnose herunterladen*), Zugangsdaten sind darin geschwärzt.
 
 ## Wie es funktioniert
 
 Jeder Befehl ist ein kleiner verschlüsselter Frame. Über **Bluetooth** macht die Integration den KUBE-Handshake (AES-abgeleiteter Schlüssel pro Verbindung) und schreibt den Befehl lokal. Ist das Tor außer Reichweite und du bist angemeldet, wird der Befehl stattdessen mit dem Public-Key des Tors verschlüsselt, mit deinem Installations-Schlüssel signiert und ins Cloud-Relay geschrieben — genau wie die offizielle App aus der Ferne.
 
-Der Zustand offen/zu kommt aus dem Live-Ausgang des Tors (`cgrp.r6`). Das rohe Feld `cstate` wird als Attribut gemeldet, ist auf aktueller Firmware aber keine verlässliche Position.
-
+Der Status (Tor-Zustand, Licht, Zyklenzähler) wird über Bluetooth aus der Steuerung gelesen: direkt nach jedem Befehl und danach im eingestellten Abfrageintervall. Änderungen per Fernbedienung oder Hersteller-App erscheinen bei der nächsten Abfrage. Für den Status muss das Tor in Bluetooth-Reichweite sein — der Cloud-Fallback sendet Befehle, meldet aber keinen Zustand.
 ## Dank
 
 Basiert auf [kubegate](https://github.com/frane/kubegate). Nicht verbunden mit Key Automation oder einer der genannten Marken; Markenzeichen gehören ihren Eigentümern.
