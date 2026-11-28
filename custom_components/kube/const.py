@@ -5,7 +5,7 @@ from homeassistant.const import Platform
 
 DOMAIN = "kube"
 
-PLATFORMS = [Platform.COVER, Platform.BUTTON, Platform.LIGHT, Platform.SENSOR]
+PLATFORMS = [Platform.COVER, Platform.BUTTON, Platform.LIGHT, Platform.NUMBER, Platform.SENSOR]
 
 # config entry keys
 CONF_VENDOR = "vendor"

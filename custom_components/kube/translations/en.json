@@ -85,6 +85,11 @@
       "light": {
         "name": "Light"
       }
+    },
+    "number": {
+      "scan_interval": {
+        "name": "Status poll interval"
+      }
     }
   },
   "options": {
