@@ -19,5 +19,7 @@ CONF_REFRESH_TOKEN = "refresh_token"
 CONF_KEY_P = "key_p"
 CONF_KEY_Q = "key_q"
 CONF_INSTALLATION_ID = "installation_id"
+CONF_GATE_PEM = "gate_pem"
+CONF_ESP_AUTH_ID = "esp_auth_id"
 
 DEFAULT_SCAN_INTERVAL = 30  # seconds

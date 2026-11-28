@@ -17,8 +17,9 @@ from kubegate.cloud import AuthError, KubeCloud, KubeGate
 from kubegate.vendors import VENDORS, DEFAULT_VENDOR
 
 from .const import (
-    CONF_EMAIL, CONF_INSTALLATION_ID, CONF_KEY_P, CONF_KEY_Q, CONF_MAC,
-    CONF_NAME, CONF_PASSKEY, CONF_REFRESH_TOKEN, CONF_SERIAL, CONF_VENDOR, DOMAIN,
+    CONF_EMAIL, CONF_ESP_AUTH_ID, CONF_GATE_PEM, CONF_INSTALLATION_ID,
+    CONF_KEY_P, CONF_KEY_Q, CONF_MAC, CONF_NAME, CONF_PASSKEY, CONF_REFRESH_TOKEN,
+    CONF_SERIAL, CONF_VENDOR, DOMAIN,
 )
 
 _VENDOR_OPTIONS = [
@@ -37,6 +38,7 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         self._vendor = DEFAULT_VENDOR
         self._gates: list[KubeGate] = []
+        self._refresh_token = ""
 
     # ---- entry point: pick vendor + method ----
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -94,6 +96,8 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
                 else:
                     await cloud.auth.sign_in_password(email, user_input["password"])
                 self._gates = await cloud.discover(email) if email else []
+                if cloud.auth.creds:
+                    self._refresh_token = cloud.auth.creds.refresh_token
             except AuthError:
                 errors["base"] = "auth"
             except Exception:  # noqa: BLE001
@@ -136,6 +140,10 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
                 CONF_INSTALLATION_ID: gate.installation_id,
                 CONF_KEY_P: gate.key_p,
                 CONF_KEY_Q: gate.key_q,
+                CONF_GATE_PEM: gate.gate_pem,
+                CONF_ESP_AUTH_ID: gate.esp_auth_id,
+                CONF_EMAIL: gate.owner_email,
+                CONF_REFRESH_TOKEN: self._refresh_token,
                 CONF_NAME: gate.name,
             },
         )
