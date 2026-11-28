@@ -25,7 +25,7 @@ from .const import (
     CONF_SERIAL, CONF_VENDOR, DOMAIN,
 )
 
-HELPER_URL = "https://github.com/frane/ha-kube/blob/main/login_helper.html"
+GUIDE_URL = "https://github.com/frane/ha-kube/blob/main/docs/sign-in-google-apple.md"
 
 _VENDOR_OPTIONS = [SelectOptionDict(value=k, label=v.name) for k, v in VENDORS.items()]
 
@@ -156,7 +156,7 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
         })
         return self.async_show_form(
             step_id="account_token", data_schema=schema, errors=errors,
-            description_placeholders={"helper": HELPER_URL})
+            description_placeholders={"guide": GUIDE_URL})
 
     async def _auth_and_discover(self, email: str, password: str, token: str, errors: dict):
         """Authenticate and discover gates. Returns a flow result, or None on error."""

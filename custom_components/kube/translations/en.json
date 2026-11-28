@@ -11,7 +11,7 @@
       },
       "account": {
         "title": "Sign in",
-        "description": "How do you sign in to your gate app?",
+        "description": "Choose how you sign in to your gate app. Email & password is the simplest; Google and Apple need one quick extra step.",
         "menu_options": {
           "account_password": "Email & password",
           "account_token": "Google or Apple"
@@ -27,7 +27,7 @@
       },
       "account_token": {
         "title": "Google / Apple sign-in",
-        "description": "Google and Apple accounts don't have a password here — use the login helper to get a one-time refresh token:\n\n1. Download login_helper.html from the repo: {helper}\n2. In its folder run:  python3 -m http.server 8765\n3. Open  http://localhost:8765/login_helper.html , pick your brand and sign in with Google/Apple.\n4. Copy the Email and Refresh token shown there into the fields below.",
+        "description": "Google and Apple accounts have no password here, so there's one quick step on your computer the first time — after that Home Assistant signs in by itself.\n\nFull step-by-step guide (for everyone): [open the guide]({guide})\n\nShort version: open the login helper, sign in with Google or Apple, then copy the Email and Refresh token it shows into the fields below.\n\n(If your account has an email + password, go back and pick \"Email & password\" — that's simpler.)",
         "data": {
           "email": "Email",
           "refresh_token": "Refresh token"
@@ -35,7 +35,9 @@
       },
       "pick_gate": {
         "title": "Select gate",
-        "data": { "gate": "Gate" }
+        "data": {
+          "gate": "Gate"
+        }
       },
       "manual": {
         "title": "Manual setup",
@@ -58,11 +60,17 @@
   },
   "entity": {
     "sensor": {
-      "gate_state": { "name": "Gate state" }
+      "gate_state": {
+        "name": "Gate state"
+      }
     },
     "button": {
-      "pedestrian": { "name": "Pedestrian" },
-      "light": { "name": "Light" }
+      "pedestrian": {
+        "name": "Pedestrian"
+      },
+      "light": {
+        "name": "Light"
+      }
     }
   }
 }
