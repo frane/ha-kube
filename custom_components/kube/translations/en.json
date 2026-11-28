@@ -62,6 +62,12 @@
     "sensor": {
       "gate_state": {
         "name": "Gate state"
+      },
+      "signal_strength": {
+        "name": "Signal strength"
+      },
+      "connection": {
+        "name": "Connection"
       }
     },
     "button": {

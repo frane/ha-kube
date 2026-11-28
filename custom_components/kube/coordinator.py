@@ -31,6 +31,7 @@ class KubeCoordinator(DataUpdateCoordinator[dict]):
         self.mac: str = entry.data.get(CONF_MAC, "")
         self._passkey: str = entry.data.get(CONF_PASSKEY, "")
         self._device: KubeBleDevice | None = None
+        self.last_transport: str | None = None
         d = entry.data
         self._cloud_ok = bool(d.get(CONF_REFRESH_TOKEN) and d.get(CONF_ESP_AUTH_ID)
                               and d.get(CONF_GATE_PEM) and d.get(CONF_KEY_P) and d.get(CONF_EMAIL))
@@ -87,6 +88,7 @@ class KubeCoordinator(DataUpdateCoordinator[dict]):
                 dev = await self._ensure_connected()
                 await dev.action(action)
                 _LOGGER.debug("KUBE %s sent via BLE", action)
+                self.last_transport = "bluetooth"
                 await self.async_request_refresh()
                 return
             except Exception as err:  # noqa: BLE001
@@ -95,6 +97,7 @@ class KubeCoordinator(DataUpdateCoordinator[dict]):
         if self._cloud_ok:
             await self._cloud_send(action)
             _LOGGER.warning("KUBE %s sent via cloud (BLE unavailable)", action)
+            self.last_transport = "cloud"
             return
         raise HomeAssistantError(
             "KUBE gate not reachable (out of BLE range, no cloud configured)")
