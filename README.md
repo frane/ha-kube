@@ -1,40 +1,83 @@
-# ha-kube — Home Assistant integration for KUBE gate automations
+# KUBE Gate for Home Assistant
 
-Control your gate from Home Assistant — locally over **Bluetooth (BLE)**.
-The KUBE WiFi/BLE module is sold under several brands; if your app is one of
-these, this works for you:
+**English** | [Deutsch](README.de.md) | [Italiano](README.it.md) | [Polski](README.pl.md)
 
-> **AVO · Easy · Key Automation · Levada**
+Control your gate from Home Assistant — locally over **Bluetooth**, with a **cloud** fallback when you're away. No vendor app required to keep it running.
 
-Many owners don't realise their "AVO" or "Levada" gate runs on the KUBE
-platform underneath.
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz/)
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=frane&repository=ha-kube&category=integration)
 
-Built on the [`kubegate`](https://github.com/frane/kubegate) protocol library.
+The protocol code lives in the library [kubegate](https://github.com/frane/kubegate). Home Assistant installs it automatically.
+
+## Supported gates
+
+These gate automations all use the same **Key Automation KUBE** Wi-Fi/BLE module, sold under different brands. Most owners don't realise their gate is a KUBE device underneath — if your app is one of these, this integration works for you:
+
+| Brand | App |
+|---|---|
+| **AVO** | AVO |
+| **Easy** | Easy |
+| **Key Automation** | Key Automation / KUBE |
+| **Levada** | Levada |
+
+If your central unit reports as `KUBE…` over Bluetooth (e.g. `KUBEAUW`), you're in the right place.
 
 ## Features
-- **Cover** entity: open / close, with live state (opening / closing / open / closed).
-- **Buttons**: pedestrian (single leaf) and courtesy light.
-- **Sensor**: detailed gate state.
-- **Hybrid onboarding**: sign in with your brand account to auto-discover gates
-  and passkeys, or enter MAC + passkey manually.
 
-## Status
-- ✅ Local BLE control & status — verified on real hardware.
-- ✅ Cloud (remote) fallback — BLE-preferred, cloud relay when out of range; verified on real hardware.
+- **Cover** — open / close, with live open/closed state. Bridges to Apple HomeKit as a single Garage Door accessory.
+- **Buttons** — pedestrian (single leaf) and courtesy light.
+- **Sensor** — gate state.
+- **Local first, cloud fallback** — commands go over Bluetooth when the gate is in range (fast), and fall back to the cloud relay when it isn't.
+- **Easy onboarding** — sign in with your brand account to import your gates automatically, or enter the gate's MAC and passkey by hand.
 
-## Install (HACS)
-1. HACS → Integrations → Custom repositories → add this repo (category: Integration).
-2. Install, restart Home Assistant.
-3. Settings → Devices & Services → Add Integration → **KUBE Gate**.
+## Install
 
-### Onboarding
-- **Sign in**: pick your brand, enter email/password (or paste a refresh token
-  for Google/Apple logins). Gates, passkeys and keys import automatically.
-- **Manual**: enter the Bluetooth MAC and the 16-digit passkey.
+1. In Home Assistant, open **HACS**, search for **KUBE Gate** → **Download**. The "Open in HACS" button above takes you straight there.
+2. **Restart Home Assistant** (*Settings → System → Restart*).
 
-## Notes
-- A Bluetooth adapter/proxy in range of the gate is required for local control.
-- Gate-state codes can vary by central firmware; see `kubegate/states.py`.
+<details><summary>Not found in HACS?</summary>
+
+Older HACS versions only know it as a custom repository: **⋮ (top right) → Custom repositories**, Repository `https://github.com/frane/ha-kube`, Type **Integration** → **Add**, then continue with step 1.
+
+Without HACS: copy the folder `custom_components/kube` into the `custom_components` folder of your Home Assistant configuration and restart.
+</details>
+
+## Add your gate
+
+*Settings → Devices & Services → Add Integration →* **KUBE Gate**, then pick a method:
+
+### Sign in (recommended)
+
+Choose your **brand**, then sign in with the same account you use in the app:
+
+- **Email / password** — entered directly.
+- **Google / Apple** — paste a one-time **refresh token** from the web-login helper (see the [kubegate](https://github.com/frane/kubegate) README). After that it runs headlessly.
+
+Your gates, their passkeys and keys are imported automatically. If you have more than one gate, you pick which to add.
+
+### Manual
+
+Enter the gate's **Bluetooth MAC** and its **passkey** (a 16-digit number). This sets up local Bluetooth control only.
+
+## Entities
+
+| Entity | Type | What it does |
+|---|---|---|
+| Gate | Cover (garage) | Open / close, open-closed state |
+| Pedestrian | Button | Opens a single leaf / partial |
+| Light | Button | Courtesy light |
+| Gate state | Sensor | `open` / `closed` (raw values as attributes) |
+
+## How it works
+
+Each command is a small encrypted frame. Over **Bluetooth**, the integration performs the KUBE handshake (AES-derived per-connection key) and writes the command locally. When the gate is out of Bluetooth range and you signed in, it instead encrypts the command to the gate's public key, signs it with your installation key, and writes it to the gate's cloud relay — exactly what the official app does remotely.
+
+Open/closed state is read from the gate's live output (`cgrp.r6`). The raw `cstate` field is reported as an attribute but is not a reliable position on current firmware.
+
+## Credits
+
+Built on [kubegate](https://github.com/frane/kubegate). Not affiliated with Key Automation or any brand listed above; trademarks belong to their owners.
 
 ## License
-Apache-2.0. Not affiliated with Key Automation or any brand listed above.
+
+[Apache-2.0](LICENSE).
