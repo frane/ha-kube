@@ -27,17 +27,19 @@ class KubeGateStateSensor(KubeEntity, SensorEntity):
 
     @property
     def native_value(self) -> str | None:
-        cs = self._cstate()
-        return None if cs is None else states.label(cs)
+        closed = states.gate_is_closed(self.coordinator.data or {})
+        if closed is None:
+            return None
+        return "closed" if closed else "open"
 
     @property
     def extra_state_attributes(self) -> dict:
-        cinf = (self.coordinator.data or {}).get("cinf", {})
-        cs = self._cstate()
+        data = self.coordinator.data or {}
         attrs: dict = {}
+        cs = self._cstate()
         if cs is not None:
-            attrs["cstate"] = cs
-            attrs["ha_state"] = states.ha_cover_state(cs)
-        if "rstate" in cinf:
-            attrs["rstate"] = cinf["rstate"]
+            attrs["cstate_raw"] = cs
+        r6 = (data.get("cgrp") or {}).get("r6")
+        if r6 is not None:
+            attrs["r6"] = r6
         return attrs

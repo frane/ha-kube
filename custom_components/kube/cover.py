@@ -35,24 +35,9 @@ class KubeGateCover(KubeEntity, CoverEntity):
 
     @property
     def is_closed(self) -> bool | None:
-        cs = self._cstate()
-        if cs is None:
-            return None
-        if states.is_closed(cs):
-            return True
-        if states.is_open(cs) or states.is_opening(cs) or states.is_closing(cs):
-            return False
-        return None  # unknown / stopped mid-travel
-
-    @property
-    def is_opening(self) -> bool | None:
-        cs = self._cstate()
-        return None if cs is None else states.is_opening(cs)
-
-    @property
-    def is_closing(self) -> bool | None:
-        cs = self._cstate()
-        return None if cs is None else states.is_closing(cs)
+        # Position source for this firmware is cgrp.r6 (0 = closed, else open);
+        # cinf.cstate is static and not usable.
+        return states.gate_is_closed(self.coordinator.data or {})
 
     async def async_open_cover(self, **kwargs) -> None:
         # "open" == val 8 (toggle); from a closed gate this opens it. HA only
