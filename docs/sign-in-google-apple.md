@@ -42,7 +42,7 @@ A sign-in page opens in your browser automatically. ✅
 **Or, by hand** (any system with Python):
 open a terminal in the folder with the file and run
 ```
-python3 -m http.server 8765
+python3 -m http.server 8765 --bind 127.0.0.1
 ```
 then open **http://localhost:8765/login_helper.html** in your browser.
 

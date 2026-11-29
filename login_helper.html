@@ -83,7 +83,7 @@
 
   <p class="note">
     <b>Run on localhost:</b> download this file, then in its folder run
-    <code>python3 -m http.server 8765</code> and open
+    <code>python3 -m http.server 8765 --bind 127.0.0.1</code> and open
     <code>http://localhost:8765/login_helper.html</code>.
     (Firebase only allows Google/Apple sign-in from <code>localhost</code>, not from a file path.)<br><br>
     <b>Privacy:</b> this page talks only to Google/Firebase, signs in to <i>your own</i> account, and shows <i>your</i> token in this browser. Nothing is uploaded anywhere.
