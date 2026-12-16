@@ -13,6 +13,7 @@ from homeassistant.core import callback
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import format_mac
+from homeassistant.helpers.system_info import async_get_system_info
 from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
@@ -100,6 +101,30 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
         return ""
 
     # ---- report for bug reports when account setup does not find a usable gate ----
+    async def _host_report(self) -> dict[str, Any]:
+        """What Home Assistant runs on and which Bluetooth adapters it has."""
+        info = await async_get_system_info(self.hass)
+        keep = ("version", "installation_type", "os_name", "os_version", "arch", "board",
+                "chassis", "docker", "virtualenv", "python_version")
+        out: dict[str, Any] = {k: info[k] for k in keep if info.get(k) not in (None, "")}
+        try:
+            from bluetooth_adapters import get_adapters
+
+            adapters = get_adapters()
+            await adapters.refresh()
+            out["bluetooth_adapters"] = [
+                {k: a.get(k) for k in ("manufacturer", "product", "adapter_type", "hw_version", "sw_version",
+                                       "passive_scan", "connection_slots") if a.get(k) is not None}
+                for a in adapters.adapters.values()
+            ]
+        except Exception as err:  # noqa: BLE001
+            out["bluetooth_adapters"] = f"error: {type(err).__name__}"
+        try:
+            out["connectable_scanners"] = bluetooth.async_scanner_count(self.hass, connectable=True)
+        except Exception:  # noqa: BLE001
+            pass
+        return out
+
     async def _bluetooth_report(self) -> list[dict[str, Any]]:
         """KUBE modules in Bluetooth range; a read-only GATT look at the nearest one."""
         modules = [
@@ -115,6 +140,11 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
                 "service_uuids": list(si.service_uuids or []),
                 "manufacturer_ids": sorted(si.manufacturer_data or {}),
             }
+            try:  # local adapter or a Bluetooth proxy?
+                scanner = bluetooth.async_scanner_by_source(self.hass, si.source)
+                entry["seen_by"] = type(scanner).__name__ if scanner else None
+            except Exception:  # noqa: BLE001
+                pass
             if index == 0:
                 try:
                     entry["gatt"] = await asyncio.wait_for(probe(si.device), 40)
@@ -131,6 +161,10 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
             report["account"] = await cloud.account_report(email)
         except Exception as err:  # noqa: BLE001
             report["account"] = f"error: {type(err).__name__}"
+        try:
+            report["host"] = await self._host_report()
+        except Exception as err:  # noqa: BLE001
+            report["host"] = f"error: {type(err).__name__}"
         try:
             report["bluetooth"] = await self._bluetooth_report()
         except Exception as err:  # noqa: BLE001
