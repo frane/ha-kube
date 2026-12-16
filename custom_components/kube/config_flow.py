@@ -1,6 +1,8 @@
 """Config flow for KUBE Gate — Bluetooth discovery + account + manual, de-duplicated."""
 from __future__ import annotations
 
+import asyncio
+import json
 import logging
 from typing import Any
 
@@ -24,6 +26,8 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
+from kubegate import __version__ as KUBEGATE_VERSION
+from kubegate.ble import probe
 from kubegate.cloud import AuthError, CloudError, KubeCloud, KubeGate
 from kubegate.vendors import VENDORS, DEFAULT_VENDOR
 
@@ -47,6 +51,12 @@ _SECRET = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 def _norm_passkey(raw: str) -> str:
     raw = raw.strip()
     return raw.zfill(16) if raw.isdigit() and len(raw) < 16 else raw
+
+
+def _mask_name(name: str | None) -> str:
+    """Module family + last 4 characters of a BLE name ("KUBEXX ...3344")."""
+    family, _, rest = (name or "").partition(" ")
+    return f"{family} ...{rest[-4:]}" if rest else family
 
 
 def _hex(mac: str) -> str:
@@ -88,6 +98,46 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
             if _hex(si.address).endswith(ph):
                 return si.address
         return ""
+
+    # ---- report for bug reports when account setup does not find a usable gate ----
+    async def _bluetooth_report(self) -> list[dict[str, Any]]:
+        """KUBE modules in Bluetooth range; a read-only GATT look at the nearest one."""
+        modules = [
+            si for si in bluetooth.async_discovered_service_info(self.hass, connectable=True)
+            if (si.name or "").upper().startswith("KUBE")
+            or (self._discovered_mac and format_mac(si.address) == self._discovered_mac)
+        ]
+        modules.sort(key=lambda si: si.rssi if si.rssi is not None else -999, reverse=True)
+        out: list[dict[str, Any]] = []
+        for index, si in enumerate(modules[:3]):
+            entry: dict[str, Any] = {
+                "name": _mask_name(si.name), "rssi": si.rssi,
+                "service_uuids": list(si.service_uuids or []),
+                "manufacturer_ids": sorted(si.manufacturer_data or {}),
+            }
+            if index == 0:
+                try:
+                    entry["gatt"] = await asyncio.wait_for(probe(si.device), 40)
+                except Exception as err:  # noqa: BLE001
+                    entry["gatt"] = {"error": type(err).__name__}
+            out.append(entry)
+        return out
+
+    async def _log_setup_report(self, cloud: KubeCloud, email: str, reason: str) -> None:
+        """Write what a failed account setup saw to the log. Never raises."""
+        report: dict[str, Any] = {"reason": reason, "kubegate": KUBEGATE_VERSION,
+                                  "brand": self._vendor}
+        try:
+            report["account"] = await cloud.account_report(email)
+        except Exception as err:  # noqa: BLE001
+            report["account"] = f"error: {type(err).__name__}"
+        try:
+            report["bluetooth"] = await self._bluetooth_report()
+        except Exception as err:  # noqa: BLE001
+            report["bluetooth"] = f"error: {type(err).__name__}"
+        _LOGGER.warning(
+            "KUBE setup report (contains no e-mail address, key, passkey or name; "
+            "safe to attach to an issue): %s", json.dumps(report, default=str))
 
     # ---- bluetooth auto-discovery ----
     async def async_step_bluetooth(
@@ -195,6 +245,7 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
         except CloudError as err:
             _LOGGER.warning("%s account lookup was refused by the vendor cloud: %s",
                             VENDORS[self._vendor].name, err)
+            await self._log_setup_report(cloud, email, "cloud_error")
             errors["base"] = "cloud_error"
             return None
         except Exception:  # noqa: BLE001
@@ -202,17 +253,16 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
             errors["base"] = "unknown"
             return None
         if not self._gates:
+            await self._log_setup_report(cloud, email, "no_gates")
             errors["base"] = "no_gates"
             return None
         # An installation without a passkey and without cloud relay data is a
         # module layout this integration cannot drive yet; do not create a dead entry.
         usable = [g for g in self._gates if g.passkey or (g.gate_pem and g.esp_auth_id)]
         if not usable:
-            _LOGGER.warning(
-                "Found %d installation(s) on the %s account, but none in a known layout. "
-                "Enable debug logging for 'kubegate' and attach the 'installation structure' "
-                "line (it contains no personal data) to an issue.",
-                len(self._gates), VENDORS[self._vendor].name)
+            _LOGGER.warning("Found %d installation(s) on the %s account, but none in a known layout",
+                            len(self._gates), VENDORS[self._vendor].name)
+            await self._log_setup_report(cloud, email, "unsupported_gate")
             errors["base"] = "unsupported_gate"
             return None
         self._gates = usable

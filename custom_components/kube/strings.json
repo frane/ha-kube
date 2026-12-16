@@ -41,7 +41,7 @@
       },
       "manual": {
         "title": "Manual setup",
-        "description": "Enter the gate's Bluetooth MAC and its passkey (a 16-digit number). The passkey is not the Secret code printed on the card that came with the module, and the app does not show it. If you don't have it, go back and sign in with your account instead.",
+        "description": "Enter the gate's Bluetooth MAC and its passkey (a number of up to 16 digits). The app does not show the passkey. If the card or label that came with your module shows a code made of digits only, try that. A code with letters is the Secret code for the first pairing, not the passkey: in that case go back and sign in with your account, which imports the passkey for you.",
         "data": {
           "mac": "Bluetooth MAC",
           "passkey": "Passkey",
@@ -51,9 +51,9 @@
     },
     "error": {
       "auth": "Authentication failed — check your credentials or refresh token.",
-      "no_gates": "No gates found on this account. Check that the brand matches the app you use and that this is the account the gate was registered with.",
-      "cloud_error": "The vendor cloud refused the request. See the Home Assistant log for details.",
-      "unsupported_gate": "A gate was found, but in a layout this integration does not know yet. See the Home Assistant log and please open an issue.",
+      "no_gates": "No gates found on this account. Check that the brand matches the app you use and that this is the account the gate was registered with. A setup report was written to the Home Assistant log (search for \"KUBE setup report\").",
+      "cloud_error": "The vendor cloud refused the request. A setup report was written to the Home Assistant log (search for \"KUBE setup report\").",
+      "unsupported_gate": "A gate was found, but in a layout this integration does not know yet. Please open an issue. A setup report was written to the Home Assistant log (search for \"KUBE setup report\").",
       "unknown": "Unexpected error."
     },
     "abort": {
