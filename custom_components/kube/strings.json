@@ -41,7 +41,7 @@
       },
       "manual": {
         "title": "Manual setup",
-        "description": "Enter the gate's Bluetooth MAC and its passkey (a 16-digit number).",
+        "description": "Enter the gate's Bluetooth MAC and its passkey (a 16-digit number). The passkey is not the Secret code printed on the card that came with the module, and the app does not show it. If you don't have it, go back and sign in with your account instead.",
         "data": {
           "mac": "Bluetooth MAC",
           "passkey": "Passkey",
@@ -51,7 +51,9 @@
     },
     "error": {
       "auth": "Authentication failed — check your credentials or refresh token.",
-      "no_gates": "No gates found on this account.",
+      "no_gates": "No gates found on this account. Check that the brand matches the app you use and that this is the account the gate was registered with.",
+      "cloud_error": "The vendor cloud refused the request. See the Home Assistant log for details.",
+      "unsupported_gate": "A gate was found, but in a layout this integration does not know yet. See the Home Assistant log and please open an issue.",
       "unknown": "Unexpected error."
     },
     "abort": {

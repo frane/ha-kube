@@ -1,6 +1,7 @@
 """Config flow for KUBE Gate — Bluetooth discovery + account + manual, de-duplicated."""
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import voluptuous as vol
@@ -23,7 +24,7 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
-from kubegate.cloud import AuthError, KubeCloud, KubeGate
+from kubegate.cloud import AuthError, CloudError, KubeCloud, KubeGate
 from kubegate.vendors import VENDORS, DEFAULT_VENDOR
 
 from .const import (
@@ -34,6 +35,8 @@ from .const import (
 )
 
 GUIDE_URL = "https://github.com/frane/ha-kube/blob/main/docs/sign-in-google-apple.md"
+
+_LOGGER = logging.getLogger(__name__)
 
 _VENDOR_OPTIONS = [SelectOptionDict(value=k, label=v.name) for k, v in VENDORS.items()]
 
@@ -189,12 +192,30 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
         except AuthError:
             errors["base"] = "auth"
             return None
+        except CloudError as err:
+            _LOGGER.warning("%s account lookup was refused by the vendor cloud: %s",
+                            VENDORS[self._vendor].name, err)
+            errors["base"] = "cloud_error"
+            return None
         except Exception:  # noqa: BLE001
+            _LOGGER.exception("Unexpected error during %s account discovery", VENDORS[self._vendor].name)
             errors["base"] = "unknown"
             return None
         if not self._gates:
             errors["base"] = "no_gates"
             return None
+        # An installation without a passkey and without cloud relay data is a
+        # module layout this integration cannot drive yet; do not create a dead entry.
+        usable = [g for g in self._gates if g.passkey or (g.gate_pem and g.esp_auth_id)]
+        if not usable:
+            _LOGGER.warning(
+                "Found %d installation(s) on the %s account, but none in a known layout. "
+                "Enable debug logging for 'kubegate' and attach the 'installation structure' "
+                "line (it contains no personal data) to an issue.",
+                len(self._gates), VENDORS[self._vendor].name)
+            errors["base"] = "unsupported_gate"
+            return None
+        self._gates = usable
         if self._discovered_mac:
             match = next((g for g in self._gates
                           if _hex(g.mac) and _hex(self._discovered_mac).endswith(_hex(g.mac))), None)
