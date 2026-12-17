@@ -85,11 +85,11 @@ class KubeSignalSensor(KubeEntity, SensorEntity):
 
 
 class KubeConnectionSensor(KubeEntity, SensorEntity):
-    """Which path is available/used: Bluetooth (preferred) or cloud fallback."""
+    """Whether the gate is reachable over Bluetooth."""
 
     _attr_translation_key = "connection"
     _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options = ["bluetooth", "cloud", "unavailable"]
+    _attr_options = ["bluetooth", "unavailable"]
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_icon = "mdi:transit-connection-variant"
 
@@ -103,8 +103,6 @@ class KubeConnectionSensor(KubeEntity, SensorEntity):
         if c.mac and bluetooth.async_ble_device_from_address(
                 c.hass, c.mac.upper(), connectable=True) is not None:
             return "bluetooth"
-        if getattr(c, "_cloud_ok", False):
-            return "cloud"
         return "unavailable"
 
     @property

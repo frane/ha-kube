@@ -1,4 +1,4 @@
-"""Button entities (pedestrian) for a KUBE gate."""
+"""Button entities (pedestrian, toggle) for a KUBE gate."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -20,6 +20,8 @@ class KubeButtonDescription(ButtonEntityDescription):
 BUTTONS: tuple[KubeButtonDescription, ...] = (
     KubeButtonDescription(key="pedestrian", translation_key="pedestrian",
                           icon="mdi:walk", action="pedestrian"),
+    KubeButtonDescription(key="toggle", translation_key="toggle",
+                          icon="mdi:gate-arrow-right", action="toggle"),
 )
 
 
