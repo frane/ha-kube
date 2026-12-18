@@ -1,94 +1,103 @@
-# KUBE-Tor für Home Assistant
+# KUBE Gate für Home Assistant
 
 [English](README.md) | **Deutsch** | [Italiano](README.it.md) | [Polski](README.pl.md)
 
-Steuere dein Tor aus Home Assistant — lokal über **Bluetooth**, mit **Cloud**-Fallback, wenn du unterwegs bist. Die Hersteller-App funktioniert weiter.
+Steuere dein Tor aus Home Assistant — vollständig **lokal über Bluetooth**. Keine Hersteller-App, kein Account, keine Cloud.
 
 [![HACS](https://img.shields.io/badge/HACS-Integration-41BDF5.svg)](https://hacs.xyz/)
-[![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=frane&repository=ha-kube&category=integration)
+[![Dieses Repository in HACS öffnen.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=frane&repository=ha-kube&category=integration)
 
-Der Protokoll-Code steckt in der Bibliothek [kubegate](https://github.com/frane/kubegate). Home Assistant installiert sie automatisch.
+Der Protokoll-Code liegt in der Bibliothek [kubegate](https://github.com/frane/kubegate). Home Assistant installiert sie automatisch.
+
+## Warum lokal, nicht Cloud
+
+Früher ging der Cloud-Weg. Nicht mehr — und das mit Absicht:
+
+- **Key Automation hat das Backend gehärtet.** Die Marken-Apps erzwingen jetzt Firebase App Check (hardware-attestiert), und die alten Account-/Discovery-Endpunkte wurden gesperrt oder abgeschaltet. Die einfachen Cloud-Abfragen von früher funktionieren nicht mehr.
+- **Die Cloud war ohnehin unzuverlässig** — langsam, träge, mit häufigen Verbindungsabbrüchen. Nichts, worauf man sich fürs Toröffnen verlassen will.
+
+Deshalb ist diese Integration **rein lokal über Bluetooth**. Zwei Einrichtungswege: der **Secret Code der Karte** (ein lokaler Takeover) oder dein **vorhandener Passkey** (parallel zur offiziellen App). Beides unten erklärt.
 
 ## Unterstützte Tore
 
-Diese Torantriebe nutzen alle dasselbe **Key Automation KUBE** WLAN/BLE-Modul, verkauft unter verschiedenen Marken. Den meisten ist nicht bewusst, dass unter ihrer App ein KUBE-Gerät steckt — wenn deine App eine davon ist, funktioniert diese Integration für dich:
+Diese Torantriebe nutzen alle dasselbe **Key Automation KUBE** Bluetooth-Modul, verkauft unter verschiedenen Marken. Den meisten Besitzern ist nicht bewusst, dass unter ihrer App ein KUBE-Gerät steckt — wenn deine App eine davon ist, passt diese Integration:
 
 | Marke | App |
 |---|---|
 | **AVO** | AVO |
-| **Easy** | Easy |
-| **Key Automation** | Key Automation / KUBE |
+| **Easy** | Kube Easy |
+| **Key Automation** | Kube Smart / Key Automation |
 | **Levada** | Levada |
 
-Wenn sich deine Zentrale über Bluetooth als `KUBE…` meldet (z. B. `KUBEAUW`), bist du richtig.
+Wenn deine Zentrale sich über Bluetooth als `KUBE…` meldet (z. B. `KUBEAUW`), bist du richtig.
 
 ## Funktionen
 
-- **Cover** — öffnen / schließen mit Live-Zustand (offen, geschlossen, öffnet, schließt). Erscheint in Apple HomeKit als einzelnes Garagentor.
-- **Licht** — Licht als schaltbare Licht-Entität mit echtem An/Aus-Zustand.
-- **Button** — Fußgänger (ein Flügel).
-- **Sensoren** — detaillierter Tor-Zustand (z. B. *Opening*, *Closed*, *Photocell activated*), dazu Diagnose: Verbindungsweg, Bluetooth-Signal, Gesamt-Zyklen und Zyklen bis zur Wartung.
-- **Einstellbares Polling** — lege fest, wie oft der Status über Bluetooth gelesen wird, oder schalte das regelmäßige Abfragen aus.
-- **Lokal zuerst, Cloud als Fallback** — Befehle gehen über Bluetooth, wenn das Tor in Reichweite ist (schnell), sonst über das Cloud-Relay.
-- **Einfaches Onboarding** — mit deinem Marken-Account anmelden und Tore automatisch importieren, oder MAC und passkey von Hand eintragen.
+- **Cover** — auf/zu, mit Live-Status (offen, geschlossen, öffnet, schließt). Wird als einzelnes Garagentor-Gerät an Apple HomeKit gebrückt.
+- **Licht** — Hofbeleuchtung als schaltbares Licht mit echtem An/Aus-Status.
+- **Tasten** — Fußgänger (ein Flügel) und Toggle (ein Druck öffnet/schließt).
+- **Sensoren** — detaillierter Tor-Status (z. B. *Öffnet*, *Geschlossen*, *Lichtschranke aktiv*), plus Diagnose: Verbindung, Bluetooth-Signal, Gesamtzyklen und Zyklen bis zur Wartung.
+- **Einstellbares Polling** — wie oft der Status über Bluetooth gelesen wird, oder periodisches Polling aus.
+- **Vollständig lokal** — jeder Befehl und jede Statusabfrage läuft über Bluetooth; kein Account, kein Internet. Ist das Tor weit von Home Assistant entfernt, verlängert ein [ESP32-Bluetooth-Proxy](https://esphome.io/projects/?type=bluetooth) in seiner Nähe die Reichweite.
 
 ## Installation
 
-1. In Home Assistant **HACS** öffnen, nach **KUBE Gate** suchen → **Herunterladen**. Der Button „In HACS öffnen“ oben führt direkt dorthin.
+1. In Home Assistant **HACS** öffnen, nach **KUBE Gate** suchen → **Download**. Der „In HACS öffnen"-Button oben führt direkt dorthin.
 2. **Home Assistant neu starten** (*Einstellungen → System → Neu starten*).
 
-<details><summary>In HACS nicht gefunden?</summary>
+<details><summary>Nicht in HACS gefunden?</summary>
 
-Falls es in deinem HACS noch nicht gelistet ist, füge es als benutzerdefiniertes Repository hinzu: **⋮ (oben rechts) → Benutzerdefinierte Repositories**, Repository `https://github.com/frane/ha-kube`, Typ **Integration** → **Hinzufügen**, dann weiter mit Schritt 1.
+Falls es noch nicht gelistet ist, als benutzerdefiniertes Repository hinzufügen: **⋮ (oben rechts) → Benutzerdefinierte Repositories**, Repository `https://github.com/frane/ha-kube`, Typ **Integration** → **Hinzufügen**, dann mit Schritt 1 weiter.
 
-Ohne HACS: den Ordner `custom_components/kube` in den Ordner `custom_components` deiner Home-Assistant-Konfiguration kopieren und neu starten.
+Ohne HACS: den Ordner `custom_components/kube` in den `custom_components`-Ordner deiner Home-Assistant-Konfiguration kopieren und neu starten.
 </details>
-
-> **Voraussetzung:** Dein Tor muss bereits in der Hersteller-App (AVO / Easy / Key Automation / Levada) eingerichtet und gekoppelt sein. Diese Integration nutzt den vorhandenen passkey des Tors — sie koppelt oder provisioniert kein Tor von Grund auf.
 
 ## Tor hinzufügen
 
-*Einstellungen → Geräte & Dienste → Integration hinzufügen →* **KUBE Gate**, dann Methode wählen:
+*Einstellungen → Geräte & Dienste → Integration hinzufügen →* **KUBE Gate**. Module in Bluetooth-Reichweite werden automatisch erkannt. Wähle deine **Marke**, dann eine von zwei Methoden:
 
-### Anmelden (empfohlen)
+### Mit dem Secret Code der Karte (empfohlen)
 
-**Marke** wählen und mit demselben Account anmelden, den du in der App nutzt:
+Gib die **Bluetooth-MAC** des Moduls (bei Erkennung vorausgefüllt) und den **Secret Code** von der mitgelieferten Karte ein. Home Assistant koppelt lokal über Bluetooth mit dem Modul und setzt seinen eigenen Schlüssel — ohne App, Account oder Internet.
 
-- **E-Mail / Passwort** — direkt eingeben.
-- **Google / Apple** — hier gibt es kein Passwort, daher ein kurzer einmaliger Schritt auf deinem Rechner. Folge einfach der kurzen **[Schritt-für-Schritt-Anleitung](docs/sign-in-google-apple.md)** — danach läuft es headless weiter.
+Das ist ein **Takeover**, genau wie die Erst-Kopplung der App: er ersetzt die aktuelle App-Kopplung und alle geteilten Zugänge. Deine Funk-Handsender bleiben aktiv (sie sitzen in der Steuerung, nicht im KUBE-Modul). Es ist umkehrbar — gibst du den Code wieder in der offiziellen App ein, koppelt sie zurück. **Bewahre die Karte mit dem Secret Code auf** — sie dient auch der Konto-Wiederherstellung, falls du die Account-E-Mail vergisst. Modul mit Strom und in Bluetooth-Reichweite halten (ein Bluetooth-Proxy hilft bei großer Entfernung).
 
-Deine Tore samt passkeys und Schlüsseln werden automatisch importiert. Bei mehreren Toren wählst du aus, welches hinzugefügt wird.
+### Mit vorhandenem Passkey (App weiter nutzen)
 
-### Manuell
+Wähle das, um Home Assistant **parallel** zur offiziellen App zu betreiben, ohne am Modul etwas zu ändern. Gib die **Bluetooth-MAC** und den vorhandenen **Passkey** des Tors ein. Die App zeigt den Passkey nie an, er muss also einmal ausgelesen werden.
 
-Die **Bluetooth-MAC** des Tors und den **passkey** (eine 16-stellige Zahl) eintragen. Das richtet nur lokale Bluetooth-Steuerung ein.
+Am einfachsten mit dem kleinen Tool [`kube-passkey`](https://github.com/frane/kube-tools): herunterladen, starten, QR mit WireGuard scannen, App öffnen — es gibt den Passkey aus. Läuft auf dem **iPhone ohne Jailbreak**; Android braucht ein gerootetes Gerät oder einen Emulator.
+
+**→ [Schritt-für-Schritt-Anleitung (iPhone / Android)](docs/extract-passkey.de.md)**
 
 ## Entitäten
 
 | Entität | Typ | Funktion |
 |---|---|---|
-| Tor | Cover (Tor) | Öffnen / schließen; offen, geschlossen, öffnet, schließt |
-| Licht | Licht | Licht, An/Aus-Zustand |
+| Tor | Cover (Tor) | Auf/zu; offen, geschlossen, öffnet, schließt |
+| Licht | Light | Hofbeleuchtung, An/Aus-Status |
 | Fußgänger | Button | Öffnet einen Flügel / teilweise |
-| Tor-Zustand | Sensor | Detaillierter Statustext der Steuerung (Rohwerte als Attribute) |
-| Status-Abfrageintervall | Zahl (Konfiguration) | Sekunden zwischen Status-Abfragen; `0` = nur nach einem Befehl |
-| Verbindung | Sensor (Diagnose) | `bluetooth` / `cloud` / `unavailable`; Attribute zeigen Bibliotheksversion und ob die Bluetooth-Anmeldung geklappt hat |
+| Toggle | Button | Ein Druck öffnet oder schließt (Ein-Befehl-Tore) |
+| Tor-Status | Sensor | Detaillierter Statustext der Steuerung (Rohwerte als Attribute) |
+| Status-Pollintervall | Number (Konfiguration) | Sekunden zwischen Statusabfragen; `0` = nur nach einem Befehl |
+| Verbindung | Sensor (Diagnose) | `bluetooth` / `unavailable`; Attribute zeigen Bibliotheksversion und ob die Bluetooth-Authentifizierung gelang |
 | Signalstärke | Sensor (Diagnose) | Bluetooth-RSSI des Tors |
-| Gesamt-Zyklen | Sensor (Diagnose) | Zyklenzähler der Steuerung |
+| Gesamtzyklen | Sensor (Diagnose) | Zyklenzähler der Steuerung |
 | Zyklen bis Wartung | Sensor (Diagnose) | Verbleibende Zyklen bis zum Wartungsintervall |
 
-Das Abfrageintervall lässt sich auch in den Optionen der Integration ändern (*Einstellungen → Geräte & Dienste → KUBE Gate → Konfigurieren*).
+Das Pollintervall lässt sich auch in den Optionen der Integration ändern (*Einstellungen → Geräte & Dienste → KUBE Gate → Konfigurieren*).
 
-Auf der Geräteseite lässt sich eine Diagnosedatei herunterladen (*Diagnose herunterladen*), Zugangsdaten sind darin geschwärzt.
+Eine redigierte Diagnose-Datei kann auf der Geräteseite heruntergeladen werden (*Diagnose herunterladen*).
 
 ## Wie es funktioniert
 
-Jeder Befehl ist ein kleiner verschlüsselter Frame. Über **Bluetooth** macht die Integration den KUBE-Handshake (AES-abgeleiteter Schlüssel pro Verbindung) und schreibt den Befehl lokal. Ist das Tor außer Reichweite und du bist angemeldet, wird der Befehl stattdessen mit dem Public-Key des Tors verschlüsselt, mit deinem Installations-Schlüssel signiert und ins Cloud-Relay geschrieben — genau wie die offizielle App aus der Ferne.
+Jeder Befehl ist ein kleiner verschlüsselter Frame, der nach dem KUBE-Handshake über **Bluetooth** geschrieben wird (ein AES-abgeleiteter Schlüssel pro Verbindung). Die Einrichtung mit der Karte schreibt den Secret Code als Master-Key des Moduls und setzt dann Home Assistants eigenen Passkey; ab da ist jeder Befehl und jede Statusabfrage lokal.
 
-Der Status (Tor-Zustand, Licht, Zyklenzähler) wird über Bluetooth aus der Steuerung gelesen: direkt nach jedem Befehl und danach im eingestellten Abfrageintervall. Änderungen per Fernbedienung oder Hersteller-App erscheinen bei der nächsten Abfrage. Für den Status muss das Tor in Bluetooth-Reichweite sein — der Cloud-Fallback sendet Befehle, meldet aber keinen Zustand.
-## Dank
+Der Status (Tor-Zustand, Licht, Zykluszähler) wird direkt nach jedem Befehl und dann im eingestellten Intervall aus der Steuerung über Bluetooth gelesen. Änderungen per Handsender oder Hersteller-App erscheinen beim nächsten Poll. Ist das Tor außer Bluetooth-Reichweite, einen ESP32-Bluetooth-Proxy in der Nähe anbringen — Home Assistant nutzt ihn automatisch als Funkbrücke.
 
-Basiert auf [kubegate](https://github.com/frane/kubegate). Nicht verbunden mit Key Automation oder einer der genannten Marken; Markenzeichen gehören ihren Eigentümern.
+## Credits
+
+Basiert auf [kubegate](https://github.com/frane/kubegate). Nicht mit Key Automation oder einer der genannten Marken verbunden; Marken gehören ihren jeweiligen Eigentümern.
 
 ## Lizenz
 
@@ -96,4 +105,4 @@ Basiert auf [kubegate](https://github.com/frane/kubegate). Nicht verbunden mit K
 
 ---
 
-*KUBE, AVO, Easy, Key Automation und Levada sind Marken ihrer jeweiligen Eigentümer. Dieses Projekt ist eine unabhängige, inoffizielle Integration und steht in keiner Verbindung zu ihnen; es wird von ihnen weder unterstützt noch empfohlen.*
+*KUBE, AVO, Easy, Key Automation und Levada sind Marken ihrer jeweiligen Eigentümer. Dieses Projekt ist eine unabhängige, inoffizielle Integration und steht in keiner Verbindung zu ihnen.*

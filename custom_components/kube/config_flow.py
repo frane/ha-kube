@@ -88,6 +88,10 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
         mac = format_mac(discovery_info.address)
         await self.async_set_unique_id(mac)
         self._abort_if_unique_id_configured()
+        # backup for entries created before unique_id was set / format drift:
+        # never re-offer a gate that is already configured with this MAC.
+        if self._entry_for_mac(mac):
+            return self.async_abort(reason="already_configured")
         self._discovered_mac = mac
         self._discovered_name = discovery_info.name or "KUBE gate"
         self.context["title_placeholders"] = {"name": self._discovered_name}
@@ -125,7 +129,9 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = "not_in_range"
             else:
                 result = await provision(dev, user_input["secret_code"].strip())
+                trace = "\n  ".join(result.get("log", []))
                 if result.get("ok"):
+                    _LOGGER.info("KUBE provisioning succeeded for %s. Steps:\n  %s", mac, trace)
                     return self.async_create_entry(
                         title=self._title(user_input.get(CONF_NAME)),
                         data={
@@ -135,7 +141,13 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
                             CONF_NAME: user_input.get(CONF_NAME, ""),
                         },
                     )
-                _LOGGER.warning("KUBE provisioning failed: %s", result.get("error") or result)
+                # Log the full step trace under this integration's logger so the user
+                # only needs to enable `custom_components.kube` debug and send it in.
+                _LOGGER.error(
+                    "KUBE provisioning FAILED for %s: %s\n"
+                    "Step trace (copy this for a bug report):\n  %s",
+                    mac, result.get("error") or "unknown error", trace,
+                )
                 errors["base"] = "provision_failed"
         schema = vol.Schema({
             vol.Required(CONF_MAC, default=self._discovered_mac or vol.UNDEFINED): str,
@@ -166,6 +178,54 @@ class KubeConfigFlow(ConfigFlow, domain=DOMAIN):
             vol.Optional(CONF_NAME): str,
         })
         return self.async_show_form(step_id="manual", data_schema=schema)
+
+
+    # ---- reconfigure an already-installed gate: user picks re-pair OR passkey ----
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_show_menu(step_id="reconfigure", menu_options=[
+            "reconfigure_provision",   # re-pair with the secret code (take-over, new passkey)
+            "reconfigure_passkey",     # enter an existing/known passkey
+        ])
+
+    async def async_step_reconfigure_provision(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            mac = entry.data[CONF_MAC]
+            dev = self._ble_device(mac)
+            if dev is None:
+                errors["base"] = "not_in_range"
+            else:
+                result = await provision(dev, user_input["secret_code"].strip())
+                trace = "\n  ".join(result.get("log", []))
+                if result.get("ok"):
+                    _LOGGER.info("KUBE re-provision succeeded for %s. Steps:\n  %s", mac, trace)
+                    return self.async_update_reload_and_abort(entry, data={
+                        **entry.data,
+                        CONF_PASSKEY: result["passkey"],
+                        CONF_SERIAL: result.get("serial", entry.data.get(CONF_SERIAL, "")),
+                    })
+                _LOGGER.error("KUBE re-provision FAILED for %s: %s\nStep trace:\n  %s",
+                              mac, result.get("error") or "unknown error", trace)
+                errors["base"] = "provision_failed"
+        return self.async_show_form(
+            step_id="reconfigure_provision",
+            data_schema=vol.Schema({vol.Required("secret_code"): str}),
+            errors=errors,
+        )
+
+    async def async_step_reconfigure_passkey(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        entry = self._get_reconfigure_entry()
+        if user_input is not None:
+            return self.async_update_reload_and_abort(entry, data={
+                **entry.data, CONF_PASSKEY: _norm_passkey(user_input[CONF_PASSKEY]),
+            })
+        return self.async_show_form(
+            step_id="reconfigure_passkey",
+            data_schema=vol.Schema({
+                vol.Required(CONF_PASSKEY, default=entry.data.get(CONF_PASSKEY, "")): _SECRET,
+            }),
+        )
 
 
 class KubeOptionsFlow(OptionsFlow):

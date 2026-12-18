@@ -11,7 +11,7 @@
       },
       "provision": {
         "title": "Set up with the card’s secret code",
-        "description": "Enter the secret code printed on the card that came with your module. Home Assistant pairs with the module locally over Bluetooth and sets its own key.\n\nThis is a take-over, exactly like the app’s first pairing: it replaces the current app pairing and any shared access. Your radio hand-transmitters keep working (they live in the control unit, not in the KUBE module), and it is reversible — re-entering the card in the official app pairs it back.\n\nLeave the module powered and in Bluetooth range. If Home Assistant is far from the gate, a Bluetooth proxy near it helps.",
+        "description": "You need the physical card with the module's secret code (it came in the box with the module). Without that card, use the passkey method instead.\n\nEnter the secret code printed on the card that came with your module. Home Assistant pairs with the module locally over Bluetooth and sets its own key.\n\nThis is a take-over, exactly like the app’s first pairing: it replaces the current app pairing and any shared access. Your radio hand-transmitters keep working (they live in the control unit, not in the KUBE module), and it is reversible — re-entering the card in the official app pairs it back.\n\nLeave the module powered and in Bluetooth range. If Home Assistant is far from the gate, a Bluetooth proxy near it helps.",
         "data": {
           "mac": "Bluetooth MAC",
           "secret_code": "Secret code (from the card)",
@@ -26,14 +26,37 @@
           "passkey": "Passkey",
           "name": "Name"
         }
+      },
+      "reconfigure": {
+        "title": "Reconfigure KUBE gate",
+        "description": "Choose how to re-link this gate.",
+        "menu_options": {
+          "reconfigure_provision": "Re-pair with the secret code from the card (take-over, sets a new passkey)",
+          "reconfigure_passkey": "Enter an existing passkey"
+        }
+      },
+      "reconfigure_provision": {
+        "title": "Re-pair with the secret code",
+        "description": "Writes the card's secret code as master over Bluetooth and sets a new passkey (take-over, like the app's first pairing). Removes the previous pairing.",
+        "data": {
+          "secret_code": "Secret code (from the card)"
+        }
+      },
+      "reconfigure_passkey": {
+        "title": "Enter passkey",
+        "description": "Set the passkey this gate currently uses (e.g. one you extracted or got from a re-pair).",
+        "data": {
+          "passkey": "Passkey"
+        }
       }
     },
     "error": {
       "not_in_range": "The module is not in Bluetooth range. Bring Home Assistant (or a Bluetooth proxy) closer to the gate and try again.",
-      "provision_failed": "Pairing failed. Check the secret code from the card and that the module is powered and in range, then try again."
+      "provision_failed": "Pairing failed. Check the secret code from the card and that the module is powered and in range, then try again. If it keeps failing, turn on debug logging for \"custom_components.kube\", retry, and send us the log."
     },
     "abort": {
-      "already_configured": "This gate is already set up."
+      "already_configured": "This gate is already set up.",
+      "reconfigure_successful": "Passkey updated."
     }
   },
   "entity": {
