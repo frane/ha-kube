@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+
+- Requires kubegate 0.2.2: more robust Bluetooth handshake on weak links (acknowledged auth-token write).
+
+
 ## 1.0.1
 
 Set up on an already-paired gate now works with the secret code too (take-over), not just factory-fresh modules.
