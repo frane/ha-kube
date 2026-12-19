@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3
+
+- Requires kubegate 0.2.3: all BLE writes are acknowledged now, fixing setup/control on weaker Bluetooth adapters.
+
+
 ## 1.0.2
 
 - Requires kubegate 0.2.2: more robust Bluetooth handshake on weak links (acknowledged auth-token write).
