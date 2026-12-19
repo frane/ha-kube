@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.8
+
+- Requires kubegate 0.2.8: setup verification now matches the vendor app's enrollment exactly (writes and handshake on one connection, no reconnect), and logs whether the new key committed.
+
+
 ## 1.0.7
 
 - Requires kubegate 0.2.7. Fixes a regression where control broke on ESPHome/other BLE proxies (command writes are no longer acknowledged, matching the vendor app). Setup log now also captures what the module responds during the handshake.
