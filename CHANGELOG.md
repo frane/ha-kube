@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.6
+
+- Requires kubegate 0.2.6. Includes the 1.0.5 setup-verify fix (full control handshake) and adds module model + firmware/device-info to the setup log, so a failed setup report identifies the exact KUBE variant.
+
+
 ## 1.0.5
 
 - Requires kubegate 0.2.5: setup verifies with the full control handshake, fixing modules that reject setup verification unless the status notify is subscribed first.

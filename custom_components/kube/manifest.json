@@ -21,7 +21,7 @@
     "kubegate"
   ],
   "requirements": [
-    "kubegate==0.2.5"
+    "kubegate==0.2.6"
   ],
-  "version": "1.0.5"
+  "version": "1.0.6"
 }
