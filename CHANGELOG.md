@@ -2,7 +2,7 @@
 
 ## 1.0.4
 
-- Requires kubegate 0.2.4: setup verifies on a fresh connection, which fixes modules that only activate a new passkey on the next connect.
+- Requires kubegate 0.2.4: setup now verifies on a fresh connection (the path control uses), fixing a false "wrong passkey" failure right after a successful pairing.
 
 
 ## 1.0.3
