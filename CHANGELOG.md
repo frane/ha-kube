@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1
+
+Set up on an already-paired gate now works with the secret code too (take-over), not just factory-fresh modules.
+
+- Requires kubegate 0.2.1.
+- Secret-code setup takes over a module that is still paired to the vendor app, exactly like the app's own re-pair. Verified end-to-end on hardware.
+
+
 ## 1.0.0
 
 Local-only rewrite. The vendor cloud path is gone.
