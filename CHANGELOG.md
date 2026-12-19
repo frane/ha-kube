@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.9
+
+- Requires kubegate 0.2.9. Two fixes: setup now generates the passkey in the vendor app's exact format (a zero-padded decimal number, which the module stores as a number — a plain alphanumeric key is mangled by some firmware), and the card's secret code is checksum-validated before setup writes anything (a mistyped/wrong code is caught up front).
+
+
 ## 1.0.8
 
 - Requires kubegate 0.2.8: setup verification now matches the vendor app's enrollment exactly (writes and handshake on one connection, no reconnect), and logs whether the new key committed.
