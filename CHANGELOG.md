@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5
+
+- Requires kubegate 0.2.5: setup verifies with the full control handshake, fixing modules that reject setup verification unless the status notify is subscribed first.
+
+
 ## 1.0.4
 
 - Requires kubegate 0.2.4: setup now verifies on a fresh connection (the path control uses), fixing a false "wrong passkey" failure right after a successful pairing.
