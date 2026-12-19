@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.7
+
+- Requires kubegate 0.2.7. Fixes a regression where control broke on ESPHome/other BLE proxies (command writes are no longer acknowledged, matching the vendor app). Setup log now also captures what the module responds during the handshake.
+
+
 ## 1.0.6
 
 - Requires kubegate 0.2.6. Includes the 1.0.5 setup-verify fix (full control handshake) and adds module model + firmware/device-info to the setup log, so a failed setup report identifies the exact KUBE variant.
