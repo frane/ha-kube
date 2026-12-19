@@ -2,25 +2,16 @@
 
 [English](README.md) | **Deutsch** | [Italiano](README.it.md) | [Polski](README.pl.md)
 
-Steuere dein Tor aus Home Assistant — vollständig **lokal über Bluetooth**. Keine Hersteller-App, kein Account, keine Cloud.
+Steuere dein Tor aus Home Assistant.
 
 [![HACS](https://img.shields.io/badge/HACS-Integration-41BDF5.svg)](https://hacs.xyz/)
 [![Dieses Repository in HACS öffnen.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=frane&repository=ha-kube&category=integration)
 
-Der Protokoll-Code liegt in der Bibliothek [kubegate](https://github.com/frane/kubegate). Home Assistant installiert sie automatisch.
-
-## Warum lokal, nicht Cloud
-
-Früher ging der Cloud-Weg. Nicht mehr — und das mit Absicht:
-
-- **Key Automation hat das Backend gehärtet.** Die Marken-Apps erzwingen jetzt Firebase App Check (hardware-attestiert), und die alten Account-/Discovery-Endpunkte wurden gesperrt oder abgeschaltet. Die einfachen Cloud-Abfragen von früher funktionieren nicht mehr.
-- **Die Cloud war ohnehin unzuverlässig** — langsam, träge, mit häufigen Verbindungsabbrüchen. Nichts, worauf man sich fürs Toröffnen verlassen will.
-
-Deshalb ist diese Integration **rein lokal über Bluetooth**. Zwei Einrichtungswege: der **Secret Code der Karte** (ein lokaler Takeover) oder dein **vorhandener Passkey** (parallel zur offiziellen App). Beides unten erklärt.
+Der Protokoll-Code liegt in der Bibliothek [kubegate](https://github.com/frane/kubegate); Home Assistant installiert sie für dich.
 
 ## Unterstützte Tore
 
-Diese Torantriebe nutzen alle dasselbe **Key Automation KUBE** Bluetooth-Modul, verkauft unter verschiedenen Marken. Den meisten Besitzern ist nicht bewusst, dass unter ihrer App ein KUBE-Gerät steckt — wenn deine App eine davon ist, passt diese Integration:
+Diese Torantriebe nutzen alle dasselbe **Key Automation KUBE** Bluetooth-Modul, verkauft unter einigen Marken. Den meisten Besitzern ist gar nicht bewusst, dass unter ihrer App ein KUBE-Gerät steckt — wenn deine App eine davon ist, bist du hier richtig:
 
 | Marke | App |
 |---|---|
@@ -29,16 +20,15 @@ Diese Torantriebe nutzen alle dasselbe **Key Automation KUBE** Bluetooth-Modul, 
 | **Key Automation** | Kube Smart / Key Automation |
 | **Levada** | Levada |
 
-Wenn deine Zentrale sich über Bluetooth als `KUBE…` meldet (z. B. `KUBEAUW`), bist du richtig.
+Wenn deine Zentrale sich über Bluetooth als `KUBE…` meldet (z. B. `KUBEAUW`, `KUBELU`), bist du richtig.
 
 ## Funktionen
 
-- **Cover** — auf/zu, mit Live-Status (offen, geschlossen, öffnet, schließt). Wird als einzelnes Garagentor-Gerät an Apple HomeKit gebrückt.
-- **Licht** — Hofbeleuchtung als schaltbares Licht mit echtem An/Aus-Status.
-- **Tasten** — Fußgänger (ein Flügel) und Toggle (ein Druck öffnet/schließt).
-- **Sensoren** — detaillierter Tor-Status (z. B. *Öffnet*, *Geschlossen*, *Lichtschranke aktiv*), plus Diagnose: Verbindung, Bluetooth-Signal, Gesamtzyklen und Zyklen bis zur Wartung.
-- **Einstellbares Polling** — wie oft der Status über Bluetooth gelesen wird, oder periodisches Polling aus.
-- **Vollständig lokal** — jeder Befehl und jede Statusabfrage läuft über Bluetooth; kein Account, kein Internet. Ist das Tor weit von Home Assistant entfernt, verlängert ein [ESP32-Bluetooth-Proxy](https://esphome.io/projects/?type=bluetooth) in seiner Nähe die Reichweite.
+- **Cover** — auf und zu, mit Live-Status (öffnet, offen, schließt, geschlossen). Wird als einzelnes Garagentor-Gerät an Apple HomeKit gebrückt.
+- **Licht** — die Hofbeleuchtung als normales schaltbares Licht mit echtem An/Aus-Status.
+- **Tasten** — Fußgänger (ein Flügel) und ein Toggle (ein Druck öffnet oder schließt).
+- **Sensoren** — der detaillierte Tor-Status (*Öffnet*, *Geschlossen*, *Lichtschranke aktiv* …), dazu Diagnose: Verbindung, Bluetooth-Signal, Gesamtzyklen und Zyklen bis zur nächsten Wartung.
+- **Einstellbares Polling** — wie oft der Status über Bluetooth gelesen wird, oder periodisches Polling ganz aus.
 
 ## Installation
 
@@ -54,17 +44,17 @@ Ohne HACS: den Ordner `custom_components/kube` in den `custom_components`-Ordner
 
 ## Tor hinzufügen
 
-*Einstellungen → Geräte & Dienste → Integration hinzufügen →* **KUBE Gate**. Module in Bluetooth-Reichweite werden automatisch erkannt. Wähle deine **Marke**, dann eine von zwei Methoden:
+*Einstellungen → Geräte & Dienste → Integration hinzufügen →* **KUBE Gate**. Module in Bluetooth-Reichweite werden automatisch erkannt. Wähle deine **Marke**, dann einen von zwei Wegen — es ist ein Entweder/Oder:
 
 ### Mit dem Secret Code der Karte (empfohlen)
 
-Gib die **Bluetooth-MAC** des Moduls (bei Erkennung vorausgefüllt) und den **Secret Code** von der mitgelieferten Karte ein. Home Assistant koppelt lokal über Bluetooth mit dem Modul und setzt seinen eigenen Schlüssel — ohne App, Account oder Internet.
+Der einfachere Weg. Gib die **Bluetooth-MAC** des Moduls (bei Erkennung vorausgefüllt) und den **Secret Code** von der mitgelieferten Karte ein. Home Assistant koppelt mit dem Modul und setzt seinen eigenen Schlüssel — ohne App, ohne Account, nichts zum Anmelden.
 
-Das ist ein **Takeover**, genau wie die Erst-Kopplung der App: er ersetzt die aktuelle App-Kopplung und alle geteilten Zugänge. Deine Funk-Handsender bleiben aktiv (sie sitzen in der Steuerung, nicht im KUBE-Modul). Es ist umkehrbar — gibst du den Code wieder in der offiziellen App ein, koppelt sie zurück. **Bewahre die Karte mit dem Secret Code auf** — sie dient auch der Konto-Wiederherstellung, falls du die Account-E-Mail vergisst. Modul mit Strom und in Bluetooth-Reichweite halten (ein Bluetooth-Proxy hilft bei großer Entfernung).
+Das ist ein **Takeover**, genau wie die Erst-Kopplung der App: er ersetzt die aktuelle App-Kopplung und alle geteilten Zugänge. Deine Funk-Handsender bleiben aktiv — sie sitzen in der Steuerung, nicht im KUBE-Modul — und es ist umkehrbar: gibst du die Karte wieder in der offiziellen App ein, koppelt sie zurück.
 
 ### Mit vorhandenem Passkey (App weiter nutzen)
 
-Wähle das, um Home Assistant **parallel** zur offiziellen App zu betreiben, ohne am Modul etwas zu ändern. Gib die **Bluetooth-MAC** und den vorhandenen **Passkey** des Tors ein. Die App zeigt den Passkey nie an, er muss also einmal ausgelesen werden.
+Wähle das, um Home Assistant **parallel** zur offiziellen App zu betreiben, ohne am Modul etwas zu ändern. Gib die **Bluetooth-MAC** und den vorhandenen **Passkey** des Tors ein. Etwas aufwändiger, denn die App zeigt den Passkey nie an — er muss also einmal ausgelesen werden.
 
 Am einfachsten mit dem kleinen Tool [`kube-passkey`](https://github.com/frane/kube-tools): herunterladen, starten, QR mit WireGuard scannen, App öffnen — es gibt den Passkey aus. Läuft auf dem **iPhone ohne Jailbreak**; Android braucht ein gerootetes Gerät oder einen Emulator.
 
@@ -80,20 +70,23 @@ Am einfachsten mit dem kleinen Tool [`kube-passkey`](https://github.com/frane/ku
 | Toggle | Button | Ein Druck öffnet oder schließt (Ein-Befehl-Tore) |
 | Tor-Status | Sensor | Detaillierter Statustext der Steuerung (Rohwerte als Attribute) |
 | Status-Pollintervall | Number (Konfiguration) | Sekunden zwischen Statusabfragen; `0` = nur nach einem Befehl |
-| Verbindung | Sensor (Diagnose) | `bluetooth` / `unavailable`; Attribute zeigen Bibliotheksversion und ob die Bluetooth-Authentifizierung gelang |
+| Verbindung | Sensor (Diagnose) | `bluetooth` / `unavailable`; Attribute zeigen Bibliotheksversion und ob die Authentifizierung gelang |
 | Signalstärke | Sensor (Diagnose) | Bluetooth-RSSI des Tors |
 | Gesamtzyklen | Sensor (Diagnose) | Zyklenzähler der Steuerung |
 | Zyklen bis Wartung | Sensor (Diagnose) | Verbleibende Zyklen bis zum Wartungsintervall |
 
-Das Pollintervall lässt sich auch in den Optionen der Integration ändern (*Einstellungen → Geräte & Dienste → KUBE Gate → Konfigurieren*).
-
-Eine redigierte Diagnose-Datei kann auf der Geräteseite heruntergeladen werden (*Diagnose herunterladen*).
+Das Pollintervall lässt sich auch später ändern unter *Einstellungen → Geräte & Dienste → KUBE Gate → Konfigurieren*. Eine redigierte Diagnose-Datei gibt es auf der Geräteseite (*Diagnose herunterladen*).
 
 ## Wie es funktioniert
 
-Jeder Befehl ist ein kleiner verschlüsselter Frame, der nach dem KUBE-Handshake über **Bluetooth** geschrieben wird (ein AES-abgeleiteter Schlüssel pro Verbindung). Die Einrichtung mit der Karte schreibt den Secret Code als Master-Key des Moduls und setzt dann Home Assistants eigenen Passkey; ab da ist jeder Befehl und jede Statusabfrage lokal.
+Jeder Befehl ist ein kleiner verschlüsselter Frame, der nach dem KUBE-Handshake über **Bluetooth** an das Modul geht (ein AES-abgeleiteter Schlüssel pro Verbindung). Die Einrichtung mit der Karte schreibt den Secret Code als Master-Key des Moduls und setzt dann Home Assistants eigenen Passkey; ab da sind Befehle und Statusabfragen ein direktes Gespräch mit dem Modul.
 
-Der Status (Tor-Zustand, Licht, Zykluszähler) wird direkt nach jedem Befehl und dann im eingestellten Intervall aus der Steuerung über Bluetooth gelesen. Änderungen per Handsender oder Hersteller-App erscheinen beim nächsten Poll. Ist das Tor außer Bluetooth-Reichweite, einen ESP32-Bluetooth-Proxy in der Nähe anbringen — Home Assistant nutzt ihn automatisch als Funkbrücke.
+Der Status (Tor-Zustand, Licht, Zykluszähler) wird direkt nach jedem Befehl und dann im eingestellten Intervall gelesen, sodass Änderungen per Handsender oder Hersteller-App beim nächsten Poll erscheinen.
+
+<details><summary>Warum keine Cloud bzw. kein Account-Login?</summary>
+
+Frühere Versionen konnten sich mit deinem Hersteller-Account anmelden und das Tor aus der Cloud holen. Das endete, als der Hersteller das Backend für Dritte dichtgemacht hat — aber ein echter Verlust ist das nicht: die Cloud-Verbindung war langsam und wacklig, und selbst die offizielle App erledigt die eigentliche Arbeit über Bluetooth. Direkt mit dem Modul zu sprechen ist einfach der verlässliche Weg, und genau den geht diese Integration.
+</details>
 
 ## Credits
 
